@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Atlanta GSU Micromobility Operations (CSC 6710)</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; background: #f4f6f9; color: #1e293b; }
+    header { background: #0039A6; color: white; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { margin: 0; font-size: 1.25rem; }
+    .container { max-width: 1200px; margin: 20px auto; padding: 0 16px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+    .tab-btn { padding: 10px 18px; border: none; border-radius: 6px; background: #e2e8f0; cursor: pointer; font-weight: 600; }
+    .tab-btn.active { background: #0039A6; color: white; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .card { background: white; padding: 16px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    .card h3 { margin-top: 0; font-size: 1rem; color: #0039A6; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-top: 8px; }
+    input, select, button.action { width: 100%; padding: 8px; margin-top: 4px; border: 1px solid #cbd5e1; border-radius: 5px; box-sizing: border-box; }
+    button.action { background: #0039A6; color: white; border: none; font-weight: 600; cursor: pointer; margin-top: 12px; }
+    button.action:hover { background: #002875; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 8px; }
+    th, td { border: 1px solid #e2e8f0; padding: 8px; text-align: left; }
+    th { background: #f8fafc; }
+    .badge { padding: 3px 8px; border-radius: 12px; font-weight: 600; font-size: 0.75rem; }
+    .available { background: #dcfce7; color: #166534; }
+    .in_use { background: #dbeafe; color: #1e40af; }
+    .maintenance { background: #fee2e2; color: #991b1b; }
+    .relocating { background: #fef9c3; color: #854d0e; }
+    #toast { padding: 12px; border-radius: 6px; margin-bottom: 16px; display: none; font-weight: 600; }
+    .toast-ok { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .toast-err { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    pre { background: #0f172a; color: #f8fafc; padding: 12px; border-radius: 6px; overflow-x: auto; font-size: 0.8rem; max-height: 260px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>GSU Atlanta E-Scooter &amp; E-Bike Operations (FR1 – FR11 Demo)</h1>
+    <button onclick="refreshAll()" style="padding:8px 14px;border:none;border-radius:5px;font-weight:600;cursor:pointer;">Refresh Live DB</button>
+  </header>
+
+  <div class="container">
+    <div id="toast"></div>
+
+    <!-- Live Fleet State Table (Always visible to prove DB state changes) -->
+    <div class="card" style="margin-bottom:20px;">
+      <h3>Live Database State: Fleet &amp; Battery Status (Auto-Updates After Every Action)</h3>
+      <div style="overflow-x:auto;">
+        <table id="fleet-table">
+          <thead>
+            <tr>
+              <th>Vehicle ID</th><th>Provider</th><th>Type</th><th>Operational Status</th>
+              <th>Latitude</th><th>Longitude</th><th>Battery ID</th><th>Charge %</th><th>Battery Status</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('rider', this)">1. Rider &amp; Trips (FR1–FR3)</button>
+      <button class="tab-btn" onclick="switchTab('ops', this)">2. Tech &amp; Fleet Ops (FR4–FR7)</button>
+      <button class="tab-btn" onclick="switchTab('reports', this)">3. Analytics &amp; Reports (FR8–FR11)</button>
+    </div>
+
+    <!-- TAB 1: RIDER -->
+    <div id="tab-rider" class="panel active">
+      <div class="grid">
+        <div class="card">
+          <h3>FR1: Search Available Vehicles</h3>
+          <label>Provider ID (Optional)</label><input id="fr1-prov" type="number" placeholder="e.g. 1" />
+          <label>Vehicle Type ID (Optional)</label><input id="fr1-type" type="number" placeholder="e.g. 1" />
+          <label>Service Zone ID (Optional)</label><input id="fr1-zone" type="number" placeholder="e.g. 1" />
+          <button class="action" onclick="runFR1()">Search Available</button>
+          <pre id="fr1-out">Click Search Available...</pre>
+        </div>
+
+        <div class="card">
+          <h3>FR2: Start a Trip (Locks Vehicle &rarr; in_use)</h3>
+          <label>Rider ID</label><input id="fr2-rider" type="number" value="1" />
+          <label>Vehicle ID</label><input id="fr2-veh" type="number" value="1" />
+          <label>Start Parking Area ID</label><input id="fr2-park" type="number" value="1" />
+          <button class="action" onclick="runFR2()">Start Trip</button>
+        </div>
+
+        <div class="card">
+          <h3>FR3: Complete a Trip (Updates Location &amp; Battery)</h3>
+          <label>Active Trip ID</label><input id="fr3-trip" type="number" value="1" />
+          <label>End Parking Area ID</label><input id="fr3-park" type="number" value="2" />
+          <label>Distance (km)</label><input id="fr3-dist" type="number" step="0.1" value="1.5" />
+          <label>Remaining Battery % (&lt;20 flags maintenance)</label><input id="fr3-bat" type="number" value="18" />
+          <button class="action" onclick="runFR3()">Complete Trip</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: OPS -->
+    <div id="tab-ops" class="panel">
+      <div class="grid">
+        <div class="card">
+          <h3>FR4: Identify Low-Battery Vehicles</h3>
+          <label>Threshold %</label><input id="fr4-thresh" type="number" value="25" />
+          <button class="action" onclick="runFR4()">Find Low-Battery Vehicles</button>
+          <pre id="fr4-out">Click to run FR4...</pre>
+        </div>
+
+        <div class="card">
+          <h3>FR5: Record a Battery Replacement</h3>
+          <label>Vehicle ID</label><input id="fr5-veh" type="number" value="1" />
+          <label>Removed Battery ID</label><input id="fr5-rem" type="number" value="1" />
+          <label>Installed Battery ID</label><input id="fr5-ins" type="number" value="5" />
+          <label>Technician ID</label><input id="fr5-tech" type="number" value="1" />
+          <button class="action" onclick="runFR5()">Execute Battery Swap</button>
+        </div>
+
+        <div class="card">
+          <h3>FR6: Manage Maintenance Ticket</h3>
+          <label>Vehicle ID</label><input id="fr6-veh" type="number" value="2" />
+          <label>Technician ID (Optional)</label><input id="fr6-tech" type="number" value="1" />
+          <label>Issue Description</label><input id="fr6-desc" type="text" value="Rear brake cable loose" />
+          <label>Priority</label>
+          <select id="fr6-prio"><option value="high">high</option><option value="critical">critical</option><option value="medium">medium</option><option value="low">low</option></select>
+          <button class="action" onclick="runFR6Create()">Create Ticket</button>
+          <hr />
+          <label>Close Ticket ID</label><input id="fr6-tid" type="number" value="1" />
+          <label>Technician ID</label><input id="fr6-ctech" type="number" value="1" />
+          <label>Resolution Notes</label><input id="fr6-notes" type="text" value="Adjusted brake cable and tested." />
+          <button class="action" onclick="runFR6Close()">Close Ticket</button>
+        </div>
+
+        <div class="card">
+          <h3>FR7: Manage Vehicle Relocation</h3>
+          <label>Vehicle ID</label><input id="fr7-veh" type="number" value="3" />
+          <label>Origin Parking Area ID</label><input id="fr7-orig" type="number" value="1" />
+          <label>Destination Parking Area ID</label><input id="fr7-dest" type="number" value="2" />
+          <label>Technician ID</label><input id="fr7-tech" type="number" value="1" />
+          <button class="action" onclick="runFR7Create()">Start Relocation</button>
+          <hr />
+          <label>Complete Relocation Task ID</label><input id="fr7-task" type="number" value="1" />
+          <button class="action" onclick="runFR7Complete()">Complete Relocation</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: ANALYTICS -->
+    <div id="tab-reports" class="panel">
+      <div class="grid">
+        <div class="card">
+          <h3>FR8: Analyse Trip Demand</h3>
+          <button class="action" onclick="fetchReport('/reports/trip-demand', 'fr8-out')">Run FR8 Report</button>
+          <pre id="fr8-out">Click to run FR8...</pre>
+        </div>
+        <div class="card">
+          <h3>FR9: Provider &amp; Vehicle-Type Usage</h3>
+          <button class="action" onclick="fetchReport('/reports/provider-usage', 'fr9-out')">Run FR9 Report</button>
+          <pre id="fr9-out">Click to run FR9...</pre>
+        </div>
+        <div class="card">
+          <h3>FR10: Maintenance Performance</h3>
+          <button class="action" onclick="fetchReport('/reports/maintenance-performance', 'fr10-out')">Run FR10 Report</button>
+          <pre id="fr10-out">Click to run FR10...</pre>
+        </div>
+        <div class="card">
+          <h3>FR11: Support Relocation Decisions</h3>
+          <button class="action" onclick="fetchReport('/reports/relocation-decisions', 'fr11-out')">Run FR11 Report</button>
+          <pre id="fr11-out">Click to run FR11...</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function showToast(msg, ok = true) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.className = ok ? "toast-ok" : "toast-err";
+      t.style.display = "block";
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById("tab-" + name).classList.add("active");
+      btn.classList.add("active");
+    }
+
+    async function apiCall(url, options = {}) {
+      const res = await fetch(url, { headers: { "Content-Type": "application/json" }, ...options });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Request failed");
+      return data;
+    }
+
+    async function refreshAll() {
+      try {
+        const vehicles = await apiCall("/vehicles/all");
+        const tbody = document.querySelector("#fleet-table tbody");
+        tbody.innerHTML = vehicles.map(v => `
+          <tr>
+            <td>${v.vehicle_id}</td>
+            <td>${v.provider_name}</td>
+            <td>${v.type_name}</td>
+            <td><span class="badge ${v.operational_status}">${v.operational_status}</span></td>
+            <td>${v.current_latitude}</td>
+            <td>${v.current_longitude}</td>
+            <td>${v.battery_id ?? "-"}</td>
+            <td>${v.charge_percentage ?? "-"}%</td>
+            <td>${v.service_status ?? "-"}</td>
+          </tr>
+        `).join("");
+      } catch (e) { showToast(e.message, false); }
+    }
+
+    async function runFR1() {
+      const p = new URLSearchParams();
+      if (document.getElementById("fr1-prov").value) p.append("provider_id", document.getElementById("fr1-prov").value);
+      if (document.getElementById("fr1-type").value) p.append("type_id", document.getElementById("fr1-type").value);
+      if (document.getElementById("fr1-zone").value) p.append("zone_id", document.getElementById("fr1-zone").value);
+      const data = await apiCall("/vehicles/available?" + p.toString());
+      document.getElementById("fr1-out").textContent = JSON.stringify(data, null, 2);
+    }
+
+    async function runFR2() {
+      try {
+        const data = await apiCall("/trips/start", {
+          method: "POST",
+          body: JSON.stringify({
+            rider_id: +document.getElementById("fr2-rider").value,
+            vehicle_id: +document.getElementById("fr2-veh").value,
+            start_parking_area_id: +document.getElementById("fr2-park").value
+          })
+        });
+        showToast("Trip started! Trip ID = " + data.trip_id + " (Vehicle status is now in_use)");
+        document.getElementById("fr3-trip").value = data.trip_id;
+        refreshAll();
+      } catch (e) { showToast(e.message, false); }
+    }
+
+    async function runFR3() {
+      try {
+        const tid = +document.getElementById("fr3-trip").value;
+        const data = await apiCall(`/trips/${tid}/complete`, {
+          method: "PATCH",
+          body: JSON.stringify({
+            end_parking_area_id: +document.getElementById("fr3-park").value,
+            distance: +document.getElementById("fr3-dist").value,
+            end_battery_charge: +document.getElementById("fr3-bat").value
+          })
+        });
+        showToast("Trip completed! Duration: " + data.duration_minutes + " mins");
+        refreshAll();
+      } catch (e) { showToast(e.message, false); }
+    }
+
+    async function runFR4() {
+      const th = +document.getElementById("fr4-thresh").value;
+      const data = await apiCall(`/reports/low-battery?threshold=${th}`);
+      document.getElementById("fr4-out").textContent = JSON.stringify(data, null, 2);
+    }
+
+    async function runFR5() {
+      try {
+        const data = await apiCall("/battery-swaps", {
+          method: "POST",
+          body: JSON.stringify({
+            vehicle_id: +document.getElementById("fr5-veh").value,
+            removed_battery_id: +document.getElementById("fr5-rem").value,
+            installed_battery_id: +document.getElementById("fr5-ins").value,
+            technician_id: +document.getElementById("fr5-tech").value
+          })
+        });
+        showToast("Battery swap recorded! Swap ID = " + data.swap_id);
+        refreshAll();
+      } catch (e) { showToast(e.message, false); }
+    }
+
+    async function runFR6Create() {
+      try {
+        const data = await apiCall("/maintenance-tickets", {
+          method: "POST",
+          body: JSON.stringify({
+            vehicle_id: +document.getElementById("fr6-veh").value,
+            technician_id: document.getElementById("fr6-tech").value ? +document.getElementById("fr6-tech").value : null,
+            issue_description: document.getElementById("fr6-desc").value,
+            priority: document.getElementById("fr6-prio").value,
+            status: "in_progress"
+          })
+        });
+        showToast("Maintenance ticket created! Ticket ID = " + data.ticket_id);
+        document.getElementById("fr6-tid").value = data.ticket_id;
+        refreshAll();
+      } catch (e) { showToast(e.message, false); }
+    }
+
+    async function runFR6Close() {
+      try {
+        const tid = +document.getElementById("fr6-tid").value;
+        await apiCall(`/maintenance-tickets/${tid}`, {
+          method: "PATCH",
+          body: JSON.stringify({
+            technician_id: +document.getElementById("fr6-ctech").value,
+            status: "closed",
+            resolution_notes: document.getElementById("fr6-notes").value
+          })
+        });
+        showToast("Maintenance ticket #" + tid + " closed!");
+        refreshAll();
+      } catch (e) { showToast(e.message, false); }
+    }
+
+    async function runFR7Create() {
+      try {
+        const data = await apiCall("/relocation-tasks", {
+          method: "POST",
+          body: JSON.stringify({
+            vehicle_id: +document.getElementById("fr7-veh").value,
+            origin_area_id: +document.getElementById("fr7-orig").value,
+            destination_area_id: +document.getElementById("fr7-dest").value,
+            technician_id: +document.getElementById("fr7-tech").value,
+            status: "in_progress"
+          })
+        });
+        showToast("Relocation started! Task ID = " + data.task_id);
+        document.getElementById("fr7-task").value = data.task_id;
+        refreshAll();
+      } catch (e) { showToast(e.message, false); }
+    }
+
+    async function runFR7Complete() {
+      try {
+        const taskId = +document.getElementById("fr7-task").value;
+        await apiCall(`/relocation-tasks/${taskId}/complete`, { method: "PATCH" });
+        showToast("Relocation task #" + taskId + " completed!");
+        refreshAll();
+      } catch (e) { showToast(e.message, false); }
+    }
+
+    async function fetchReport(url, outId) {
+      const data = await apiCall(url);
+      document.getElementById(outId).textContent = JSON.stringify(data, null, 2);
+    }
+
+    refreshAll();
+  </script>
+</body>
+</html>
