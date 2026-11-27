@@ -1,63 +1,101 @@
 -- =============================================================================
 -- Synthetic Seed Data for Atlanta GSU E-Scooter & E-Bike Operations
+-- File: 03_seed_data.sql
+-- Column lists match db/01_schema.sql. All people and contact details are
+-- fictional (example.com / 555 numbers).
 -- =============================================================================
 
 -- 1. Providers
-INSERT INTO provider (provider_name, contact_email, support_phone, active_status) VALUES
-('Lime Atlanta', 'ops-atl@li.me', '404-555-0101', TRUE),
-('Bird GSU Fleet', 'gsu-support@bird.co', '404-555-0102', TRUE);
+INSERT INTO provider (provider_name, contact_information) VALUES
+('Lime Atlanta',   'ops-atl@lime.example.com | 404-555-0101'),
+('Bird GSU Fleet', 'gsu-support@bird.example.com | 404-555-0102');
 
 -- 2. Vehicle Types
-INSERT INTO vehicle_type (type_name, max_speed_kmh, description) VALUES
-('e-scooter', 24.0, 'Standing electric kick-scooter for short campus hops'),
-('e-bike', 32.0, 'Pedal-assist electric bicycle with cargo basket');
+INSERT INTO vehicle_type (type_name) VALUES
+('e-scooter'),
+('e-bike');
 
 -- 3. GSU Service Zones (Downtown Atlanta)
-INSERT INTO service_zone (zone_name, boundary_description, speed_limit_kmh) VALUES
-('GSU Central Core (Gilmer & Hurt Park)', 'Library North, Kell Hall, and Hurt Park plaza', 20.0),
-('GSU Student Center & Rec Hub', '44 Courtland St SE & 101 Piedmont Ave SE corridor', 24.0),
-('GSU Piedmont North & Commons', '141 Piedmont Ave NE student housing perimeter', 24.0);
+INSERT INTO service_zone (zone_name, geographical_boundaries) VALUES
+('GSU Central Core (Gilmer & Hurt Park)', 'Library North, Kell Hall, and Hurt Park plaza'),
+('GSU Student Center & Rec Hub',          '44 Courtland St SE & 101 Piedmont Ave SE corridor'),
+('GSU Piedmont North & Commons',          '141 Piedmont Ave NE student housing perimeter');
 
 -- 4. Designated Parking Areas
-INSERT INTO parking_area (zone_id, area_name, center_latitude, center_longitude, max_capacity) VALUES
-(1, 'Gilmer St / Library North Rack', 33.752800, -84.386100, 20),
-(2, 'Student Center Courtland Plaza', 33.754500, -84.384900, 25),
-(3, 'University Commons Piedmont Rack', 33.757800, -84.382400, 30);
+INSERT INTO parking_area (zone_id, name, center_latitude, center_longitude) VALUES
+(1, 'Gilmer St / Library North Rack',   33.752800, -84.386100),
+(2, 'Student Center Courtland Plaza',   33.754500, -84.384900),
+(3, 'University Commons Piedmont Rack', 33.757800, -84.382400);
 
--- 5. Synthetic Riders (No real student PII)
-INSERT INTO rider (full_name, email, phone_number, account_status) VALUES
-('Jordan Vance', 'jvance99@example.edu', '404-555-0201', 'active'),
-('Taylor Brooks', 'tbrooks42@example.edu', '404-555-0202', 'active'),
-('Casey Morgan', 'cmorgan15@example.edu', '404-555-0203', 'suspended');
+-- 5. Synthetic Riders (no real student PII)
+INSERT INTO rider (name, email_address) VALUES
+('Jordan Vance',  'jvance99@example.edu'),
+('Taylor Brooks', 'tbrooks42@example.edu'),
+('Casey Morgan',  'cmorgan15@example.edu');
 
--- 6. Technicians (Provider-scoped for Rule 7 & Rule 8)
-INSERT INTO technician (provider_id, full_name, email, certification_level, active_status) VALUES
-(1, 'Marcus Sterling', 'm.sterling@li.me', 'Senior EV Tech', TRUE),
-(2, 'Elena Rostova', 'e.rostova@bird.co', 'Lead Fleet Specialist', TRUE);
+-- 6. Technicians (provider-scoped, Rule 10)
+INSERT INTO technician (provider_id, name, contact_information) VALUES
+(1, 'Marcus Sterling', 'm.sterling@lime.example.com'),
+(2, 'Elena Rostova',   'e.rostova@bird.example.com');
 
--- 7. Batteries (Includes <20% battery #3 to test low-battery rental blocks & #5/#6 as charged spares)
-INSERT INTO battery (provider_id, serial_number, charge_percentage, cycle_count, service_status) VALUES
-(1, 'LIME-BAT-1001', 88, 45, 'serviceable'),
-(1, 'LIME-BAT-1002', 64, 110, 'serviceable'),
-(1, 'LIME-BAT-1003', 14, 210, 'serviceable'),   -- Low battery (<20%)
-(2, 'BIRD-BAT-2001', 92, 30, 'serviceable'),
-(1, 'LIME-BAT-1004', 100, 12, 'serviceable'),  -- Spare charged Lime battery for FR5
-(2, 'BIRD-BAT-2002', 98, 18, 'serviceable');   -- Spare charged Bird battery for FR5
+-- 7. Batteries (#3 is below 20% to test the rental block; #5/#6 are charged spares for FR5)
+INSERT INTO battery (provider_id, charge_percentage, service_status) VALUES
+(1,  88, 'serviceable'),
+(1,  64, 'serviceable'),
+(1,  14, 'serviceable'),   -- Low battery (<20%)
+(2,  92, 'serviceable'),
+(1, 100, 'serviceable'),   -- Spare Lime battery for FR5
+(2,  98, 'serviceable');   -- Spare Bird battery for FR5
 
--- 8. Vehicles (Note: Triggers enforce operational_status & battery matching)
-INSERT INTO vehicle (provider_id, type_id, installed_battery_id, serial_number, current_latitude, current_longitude, operational_status) VALUES
-(1, 1, 1, 'LIME-SC-01', 33.752800, -84.386100, 'available'),
-(1, 2, 2, 'LIME-EB-02', 33.754500, -84.384900, 'available'),
-(1, 1, 3, 'LIME-SC-03', 33.752800, -84.386100, 'available'), -- Blocked from rental due to 14% charge
-(2, 1, 4, 'BIRD-SC-01', 33.757800, -84.382400, 'available');
+-- 8. Vehicles, each parked at a designated rack's coordinates
+INSERT INTO vehicle (provider_id, type_id, installed_battery_id, operational_status, current_latitude, current_longitude) VALUES
+(1, 1, 1, 'available', 33.752800, -84.386100),  -- Lime scooter @ Library North
+(1, 2, 2, 'available', 33.754500, -84.384900),  -- Lime e-bike  @ Student Center
+(1, 1, 3, 'available', 33.752800, -84.386100),  -- Lime scooter, 14% battery: FR2 trigger blocks rental
+(2, 1, 4, 'available', 33.757800, -84.382400);  -- Bird scooter @ University Commons
 
--- 9. Historical Completed Trips (Populates FR8, FR9, and FR11 analytical reports)
-INSERT INTO trip (rider_id, vehicle_id, start_parking_area_id, end_parking_area_id, start_zone_id, end_zone_id, start_latitude, start_longitude, end_latitude, end_longitude, start_time, end_time, distance, end_battery_charge, trip_status) VALUES
-(1, 1, 1, 2, 1, 2, 33.752800, -84.386100, 33.754500, -84.384900, NOW() - INTERVAL '2 days 3 hours', NOW() - INTERVAL '2 days 2 hours 48 minutes', 1.4, 88, 'completed'),
-(2, 2, 3, 2, 3, 2, 33.757800, -84.382400, 33.754500, -84.384900, NOW() - INTERVAL '1 day 5 hours', NOW() - INTERVAL '1 day 4 hours 42 minutes', 2.1, 64, 'completed'),
-(1, 4, 2, 3, 2, 3, 33.754500, -84.384900, 33.757800, -84.382400, NOW() - INTERVAL '4 hours', NOW() - INTERVAL '3 hours 45 minutes', 1.8, 92, 'completed');
+-- 9. Historical trips (FR8, FR9, FR11)
+-- Each trip is inserted as 'active' (fires the FR2 start trigger) and then
+-- updated to 'completed' (fires the FR3 completion trigger), so vehicle
+-- location, battery charge and availability stay consistent.
+DO $$
+DECLARE
+    v_trip_id INT;
+BEGIN
+    -- Trip 1: Jordan, Lime scooter #1, Library North -> Student Center
+    INSERT INTO trip (rider_id, vehicle_id, start_parking_area_id, start_zone_id,
+                      start_latitude, start_longitude, start_time, trip_status)
+    VALUES (1, 1, 1, 1, 33.752800, -84.386100, NOW() - INTERVAL '2 days 3 hours', 'active')
+    RETURNING trip_id INTO v_trip_id;
+    UPDATE trip SET end_parking_area_id = 2,
+                    end_time = NOW() - INTERVAL '2 days 2 hours 48 minutes',
+                    distance = 1.4, end_battery_charge = 88, trip_status = 'completed'
+    WHERE trip_id = v_trip_id;
 
--- 10. Maintenance Tickets (Includes 2 tickets on Vehicle 2 to test FR10 repeat-issue report)
+    -- Trip 2: Taylor, Lime e-bike #2, Student Center -> University Commons
+    -- (the original seed started this at Commons, but vehicle #2 is parked
+    --  at Student Center, so the trip now starts there)
+    INSERT INTO trip (rider_id, vehicle_id, start_parking_area_id, start_zone_id,
+                      start_latitude, start_longitude, start_time, trip_status)
+    VALUES (2, 2, 2, 2, 33.754500, -84.384900, NOW() - INTERVAL '1 day 5 hours', 'active')
+    RETURNING trip_id INTO v_trip_id;
+    UPDATE trip SET end_parking_area_id = 3,
+                    end_time = NOW() - INTERVAL '1 day 4 hours 42 minutes',
+                    distance = 2.1, end_battery_charge = 64, trip_status = 'completed'
+    WHERE trip_id = v_trip_id;
+
+    -- Trip 3: Jordan, Bird scooter #4, University Commons -> Student Center
+    INSERT INTO trip (rider_id, vehicle_id, start_parking_area_id, start_zone_id,
+                      start_latitude, start_longitude, start_time, trip_status)
+    VALUES (1, 4, 3, 3, 33.757800, -84.382400, NOW() - INTERVAL '4 hours', 'active')
+    RETURNING trip_id INTO v_trip_id;
+    UPDATE trip SET end_parking_area_id = 2,
+                    end_time = NOW() - INTERVAL '3 hours 45 minutes',
+                    distance = 1.8, end_battery_charge = 92, trip_status = 'completed'
+    WHERE trip_id = v_trip_id;
+END $$;
+
+-- 10. Maintenance tickets (two closed tickets on vehicle 2 for the FR10 repeat-issue report)
 INSERT INTO maintenance_ticket (vehicle_id, technician_id, issue_description, priority, status, opening_time, completion_time, resolution_notes) VALUES
-(2, 1, 'Front tire pressure low', 'low', 'closed', NOW() - INTERVAL '5 days', NOW() - INTERVAL '4 days 20 hours', 'Inflated to 50 PSI and checked valve'),
-(2, 1, 'Kickstand spring worn', 'medium', 'closed', NOW() - INTERVAL '3 days', NOW() - INTERVAL '2 days 18 hours', 'Replaced kickstand spring assembly');
+(2, 1, 'Front tire pressure low', 'low',    'closed', NOW() - INTERVAL '5 days', NOW() - INTERVAL '4 days 20 hours', 'Inflated to 50 PSI and checked valve'),
+(2, 1, 'Kickstand spring worn',   'medium', 'closed', NOW() - INTERVAL '3 days', NOW() - INTERVAL '2 days 18 hours', 'Replaced kickstand spring assembly');
