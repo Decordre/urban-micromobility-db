@@ -69,8 +69,21 @@ every result below was checked against the live database. See section 3 for the 
   The database rejected it correctly, so I fixed the test.
 - Evidence: `docs/evidence/pytest_before_fix_a764cfe.txt` (PostgreSQL 16.16).
 
+### Step 5: Fixed the 3 trigger bugs (commit `8c4a957`, Nov 30)
+All changes are in `db/02_triggers.sql`.
+- **Ticket closure:** closing the last open ticket now releases a vehicle only if its status is `maintenance`.
+  A vehicle on a trip stays `in_use`, and it is released by trip completion. A retired vehicle stays `retired`.
+- **Start zone (Rule 8):** the trip start trigger now rejects a `start_zone_id` that doesn't match the start rack's
+  zone, and fills in the zone itself when it's left out. This is a guard, not the full 3NF fix. The redundant
+  column is still in `trip`, and an UPDATE could still change it. Dropping the zone columns is the clean solution,
+  noted as a limitation and future work.
+- Added 2 tests: the derived zone, and "a ticket still open when the trip ends keeps the vehicle in maintenance".
+- **Result: 41 passed, 0 failed.** Evidence: `docs/evidence/pytest_after_fix_8c4a957.txt`.
+- Rebuilt the demo database with the new triggers. The seed loads with no errors, the fleet's final state is
+  unchanged, and the API returns HTTP 200.
+- **Tell Decordre:** these changes touch the trigger file he wrote. They need review before merging to `main`.
+
 ### Still to do
-- [ ] Agree with Decordre on fixes for the 3 failures, then re-run and save the passing output.
 - [ ] Benchmark FR8–FR11 with `EXPLAIN (ANALYZE, BUFFERS)`.
 - [ ] Decide what counts as "rentable". FR11 counts vehicle 3 (14%) as available but FR1 excludes it.
 - [ ] Final data dictionary in `docs/data_dictionary.md`.
@@ -188,12 +201,22 @@ FR8, FR9 and FR11 API endpoints currently report over all history rather than a 
 - Data-quality queries after loading: overlaps, location continuity, rack/zone agreement.
 
 **Did testing find anything?**
-Yes, 3 real issues:
+Yes. The first run had 36 passes and 3 failures, all real issues:
 - closing a ticket makes an in-use vehicle available
 - closing a ticket makes a retired vehicle available
 - a trip's zone can disagree with its rack
 
-These are documented in `docs/evidence/pytest_before_fix_a764cfe.txt`. *(Update this answer once fixed.)*
+We fixed the triggers and re-ran: **41 of 41 passed**. Both runs are saved in `docs/evidence/`.
+
+**Walk us through one bug.**
+Rider A is on scooter 5 and reports a problem, so a ticket opens. A technician closes the ticket while the
+ride is still going. The old trigger set the scooter to `available`, so rider B could have tried to rent a
+scooter that was still out on a trip. Now, closing a ticket only releases a vehicle that is in `maintenance`.
+
+**Is the 3NF problem fully solved?**
+No, it's guarded. The trigger now rejects a trip whose zone doesn't match its rack. The proper fix is to remove
+the zone columns from `trip` and join `parking_area` instead. That touches the queries, API and indexes, so we
+list it as future work.
 
 ### AI use
 **How did you use AI?**
@@ -220,3 +243,4 @@ hand-calculated report values and the test results. Nothing was accepted just be
 | Nov 26 | Claude Code | Python env | Python 3.14 couldn't install the pinned libraries; used 3.12.8 | Changed approach | Server ran; all endpoints returned HTTP 200 |
 | Nov 26 | Claude Code | Dataset generator | Chicago sample + simulated week | Accepted | Consistency queries; FR8 hand check 5.91 min |
 | Nov 30 | Claude Code | Rule tests | 39 tests; one wrong expected message was fixed | Changed (1 test) | 36 pass / 3 real failures |
+| Nov 30 | Claude Code | Trigger fixes | Guarded ticket closure; enforced start zone = rack zone | Accepted (guard, not full 3NF fix) | 41/41 pass; fresh seed load; API 200 |
