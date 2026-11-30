@@ -111,10 +111,24 @@ All changes are in `db/02_triggers.sql`.
 - New limitation, confirmed by a rolled-back insert: a Lime vehicle can be given a Bird battery by a direct INSERT or
   UPDATE on `vehicle`. Only the swap trigger checks the battery's provider.
 
+### Step 8: Timezone fix and final report draft (Nov 30)
+- **New bug found while checking FR10:** the database clock ran on UTC, but every stored time is Atlanta local time.
+  Ticket ages read 5 hours too high, and trips started live in the demo would be stamped 5 hours ahead.
+  - Fix (commit `6f97794`): `docker-compose.yml` now starts PostgreSQL with `timezone=America/New_York`.
+  - Verified: ticket 7's age is 190.09 h, which matches by hand (Nov 22 18:00 → Nov 30 16:05). The data is unchanged and all 41 tests still pass.
+- **Final report draft** has 9 sections plus a schema diagram:
+  - shared doc: https://claude.ai/artifact/1v5JmKh94yZKd8t7M8C6zM
+  - repo copy: `docs/final_report_draft.md`, with the diagram at `docs/images/schema_overview.png`
+  - Answers marked *[to confirm]* need input from you and Decordre.
+- Fact checks while writing:
+  - The foreign-key count is 22. I had first written 21 and corrected it after querying the database.
+  - The quoted API error message was reproduced live with a rejected rental of vehicle 3.
+
 ### Still to do
 - [ ] Decide what counts as "rentable". FR11 counts vehicle 3 (14%) as available but FR1 excludes it.
 - [x] Final data dictionary in `docs/data_dictionary.md`.
-- [ ] Final report draft and AI usage log entries.
+- [x] Final report draft (fill in the *[to confirm]* answers with Decordre).
+- [ ] Send Decordre the review message (drafted in chat, Nov 30).
 - [ ] Record my video segment: FR6–FR11 plus one rejected transaction (about 5 min).
 
 ---
@@ -254,6 +268,12 @@ Being upfront about these scores better than being caught out:
 
 The full list is at the end of `docs/data_dictionary.md`.
 
+**You mentioned a timezone bug. What was it?**
+We store times as Atlanta local time, but the database server's clock was on UTC. FR10 computes "how long has
+this ticket been open" as *now minus opening time*, so every age came out 5 hours too high. Also, a trip started
+from the demo page would have been stamped 5 hours ahead, which puts it in the wrong hour in FR8. We found it
+by checking a report number by hand, and fixed it by setting the server's timezone to America/New_York.
+
 ### Performance
 **How fast are the reports?**
 All five run in about 0.1 ms or less on our dataset, measured with `EXPLAIN (ANALYZE, BUFFERS)`, median of 5 runs.
@@ -295,4 +315,6 @@ hand-calculated report values and the test results. Nothing was accepted just be
 | Nov 30 | Claude Code | Rule tests | 39 tests; one wrong expected message was fixed | Changed (1 test) | 36 pass / 3 real failures |
 | Nov 30 | Claude Code | Benchmark script | First version's regex grabbed the wrong SQL (syntax error at `ORDER`); fixed | Changed | Re-run; row counts match the API reports |
 | Nov 30 | Claude Code | Data dictionary | 3 example values written from memory were wrong | Corrected | Each example checked by query; limitation proven with rolled-back insert |
+| Nov 30 | Claude Code | Timezone fix | Found by hand-checking an FR10 age against the clock | Accepted | Age matches by hand; 41/41 pass; data unchanged |
+| Nov 30 | Claude Code | Report draft | One overclaim in reflection Q8 and a wrong FK count (21) were corrected | Corrected | Each number re-queried; error message reproduced live |
 | Nov 30 | Claude Code | Trigger fixes | Guarded ticket closure; enforced start zone = rack zone | Accepted (guard, not full 3NF fix) | 41/41 pass; fresh seed load; API 200 |
