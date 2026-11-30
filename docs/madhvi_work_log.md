@@ -1,0 +1,222 @@
+# Madhvi's work log and presentation prep
+
+Running record of my part of the CSC 6710 project (seed data, rule tests, benchmarks,
+data dictionary, report draft, FR6–FR11 demo). Branch: `partner/seed-and-ops`.
+Work was done with Claude Code (an AI coding assistant) running commands on my Mac;
+every result below was checked against the live database. See section 3 for the AI-use details.
+
+**Deadlines:** Decordre's internal deadline is Dec 1. Course submission and presentation are Dec 3, 2026.
+
+---
+
+## 1. Steps completed
+
+### Step 1: Environment setup (Nov 26)
+- Cloned `Decordre/urban-micromobility-db` (main at `9d304e7`) and created branch `partner/seed-and-ops`.
+- Installed Docker Desktop (`brew install --cask docker-desktop`) and started PostgreSQL 16 with `docker compose up -d`.
+- **First load failed.** `03_seed_data.sql` stopped at line 8 with `column "contact_email" of relation "provider" does not exist`.
+  The schema and trigger files loaded fine.
+- Backend: the pinned libraries (pydantic 2.9, psycopg 3.2.3) don't install on Python 3.14, so I made the
+  virtual environment with **Python 3.12.8**. The API and demo page run at http://127.0.0.1:8000.
+
+### Step 2: Fixed the starter seed (commit `707b355`, Nov 26)
+- The starter inserts used columns that don't exist in the schema: `contact_email`, `support_phone`,
+  `serial_number`, `max_speed_kmh`, `full_name`, `max_capacity` and others. I rewrote every insert to match `01_schema.sql`.
+- Replaced real company email domains with fictional `example.com` contacts.
+- **Trips must go through the triggers.** Inserting a trip already marked `completed` skips the completion trigger,
+  so the vehicle's location, battery and status are never updated. Each trip is now inserted `active` and then
+  updated to `completed`.
+- Result: a clean load on a fresh database. All reports returned rows, and I checked trip durations of 12, 18 and 15 minutes by hand.
+
+### Step 3: Generated the dataset (commit `bbc795d`, Nov 26)
+- **Method:** take real trip measurements from a public dataset and replay them as a simulated campus week, Mon Nov 16 to Sun Nov 22, 2026.
+- **Source:** City of Chicago *E-Scooter Trips 2020*, Lime and Bird rows only. Filter: 300–2500 m, 2–30 min, speed 3.6–24 km/h,
+  first 60 rows per vendor by `trip_id`. That kept **113 rows** (Lime 54, Bird 59). The seed uses 30 of them (Lime 13, Bird 17).
+- **Real values:** distance and duration only, taken from the same Chicago row. **Simulated values:** riders, vehicles, racks,
+  times, battery drain, tickets, relocations and swaps.
+- **Scripts:** `scripts/fetch_source_sample.py` downloads the sample and `scripts/generate_seed.py` writes the seed SQL.
+  Re-running the generator produces a byte-identical file.
+- **Final data:**
+  - 13 riders, 4 technicians, 10 vehicles (both providers × both types), 15 batteries
+  - 30 completed trips
+  - 8 tickets: 5 closed and 3 open (low, medium, critical); vehicle 2 has 3 tickets
+  - 4 relocations, 2 battery swaps
+- **Checks after loading:**
+  - no overlapping trips per vehicle or rider
+  - every trip starts where the vehicle was last left
+  - every trip's rack and zone agree
+  - FR8 hand check: University Commons on Mon 8 a.m. had 2 trips (393 s and 316 s), a mean of 5.91 min, which matches the report.
+- Full provenance is in `data/README.md`. Each trip's Chicago source ID is listed in `data/generated/trip_schedule.csv`.
+
+### Step 4: Business-rule tests (commit `a764cfe`, Nov 30)
+- `backend/tests/test_rules.py` has **39 tests** that run against a throwaway database built from the real schema and triggers.
+  Each test is rolled back. Every rejected operation is also checked to leave no partial change behind.
+- Covered:
+  - the 19% vs 20% battery rule
+  - missing or unserviceable batteries
+  - two riders on one vehicle, and one rider on two vehicles
+  - **a real two-connection race** for one vehicle
+  - trip completion
+  - technician vs provider
+  - battery swaps
+  - tickets
+  - relocations
+- **First run: 36 passed, 3 failed.** The 3 failures are real database issues:
+  1. Closing a maintenance ticket sets a vehicle that is **on an active trip** to `available`.
+  2. Closing a ticket brings a **retired** vehicle back to `available`.
+  3. A trip can be saved with a `start_zone_id` that **doesn't match** its starting rack's zone. This is the 3NF issue showing up as a real data error.
+- One other test failed at first because of my own mistake: I expected the wrong error message for "swap a battery with itself".
+  The database rejected it correctly, so I fixed the test.
+- Evidence: `docs/evidence/pytest_before_fix_a764cfe.txt` (PostgreSQL 16.16).
+
+### Still to do
+- [ ] Agree with Decordre on fixes for the 3 failures, then re-run and save the passing output.
+- [ ] Benchmark FR8–FR11 with `EXPLAIN (ANALYZE, BUFFERS)`.
+- [ ] Decide what counts as "rentable". FR11 counts vehicle 3 (14%) as available but FR1 excludes it.
+- [ ] Final data dictionary in `docs/data_dictionary.md`.
+- [ ] Final report draft and AI usage log entries.
+- [ ] Record my video segment: FR6–FR11 plus one rejected transaction (about 5 min).
+
+---
+
+## 2. Questions likely in the presentation, with answers
+
+### Project and design
+**What problem does the project solve?**
+Operators need to know which vehicles can be rented, which need service, and where to move vehicles when one
+area runs short. We store trips, fleet state, batteries, maintenance and relocations in one PostgreSQL database.
+
+**Why 12 tables?**
+- **Reference data:** provider, vehicle_type, service_zone, parking_area.
+- **Assets and people:** vehicle, battery, rider, technician.
+- **Events:** trip, battery_swap, maintenance_ticket, relocation_task.
+
+Each event table records something that happens many times, so history is kept instead of overwritten.
+
+**How is a vehicle's battery modelled?**
+`vehicle.installed_battery_id` is a nullable foreign key with a UNIQUE constraint. That makes it an optional
+one-to-one link: a vehicle has at most one battery, and a battery sits in at most one vehicle.
+
+**Is the design in 3NF?**
+Mostly. The known exception is `trip`. It stores the start and end rack *and* the zone, but each rack belongs to
+exactly one zone, so `parking_area_id → zone_id` is a transitive dependency. Our tests show the result:
+the database accepted a trip whose zone didn't match its rack. The clean fix is to drop the zone columns from
+`trip` and get the zone by joining `parking_area`.
+
+### Business rules and triggers
+**How do you stop someone renting a vehicle with a low battery?**
+A BEFORE INSERT trigger on `trip` checks that the vehicle is `available`, has an installed battery, and that
+battery is `serviceable` with at least 20% charge. Otherwise it raises an error and nothing is saved.
+Tested: 19% is rejected and 20% is allowed.
+
+**What if two people try to rent the same scooter at the same moment?**
+The trigger locks the vehicle row with `SELECT ... FOR UPDATE`. The second session waits until the first
+commits, then sees the vehicle as `in_use` and is rejected. The partial unique index
+`idx_one_active_trip_per_vehicle` is a second safety net. We tested this with two real connections.
+
+**Can one rider have two trips at once?**
+No. The partial unique index `idx_one_active_trip_per_rider` (on `rider_id WHERE trip_status = 'active'`)
+rejects it. The test also confirms the second vehicle's status change is rolled back.
+
+**What happens when a trip ends?**
+An AFTER UPDATE trigger requires an end rack, end time and distance. It then:
+- fills in the end zone and coordinates from the rack
+- updates the battery charge
+- moves the vehicle to the rack
+- sets the vehicle to `available`, or to `maintenance` if the charge is under 20% or a ticket is open.
+
+**How do you prevent a technician working on another company's vehicle?**
+The ticket, relocation and swap triggers compare the technician's provider with the vehicle's provider and
+reject a mismatch. All three are tested.
+
+### Data
+**Is your data real?**
+It is a simulation built on real measurements. Trip distances and durations come from Chicago's public 2020
+e-scooter data, using Lime and Bird rows. The campus racks, riders, times and service events are simulated.
+Every trip records its Chicago source ID.
+
+**Why Chicago and not Atlanta?**
+Atlanta publishes citywide dashboards, not trip-level records with distance and duration. Chicago publishes
+trip-level data for the same two companies.
+
+**How did you choose which rows to use?**
+A fixed filter:
+- Lime or Bird
+- 300–2500 m
+- 2–30 minutes
+- ordered by trip ID, 60 per company
+- drop rides slower than 3.6 km/h or faster than 24 km/h
+
+That left 113 rows. Anyone can re-run `fetch_source_sample.py` and get the same set.
+
+**Can someone rebuild the same database?**
+Yes. `generate_seed.py` is deterministic, with a fixed random seed of 6710 and no "now" timestamps. Running it
+twice produces an identical file, and `docker compose up` on an empty volume loads it.
+
+**What assumptions did you make?**
+- E-bike trips reuse scooter measurements, because Chicago 2020 has no e-bikes.
+- Battery drain is 5%/km for scooters and 3.5%/km for e-bikes.
+- Source distances of 0.4–2.4 km stand for indirect rides between racks that are a few hundred metres apart.
+
+**Why load trips as active and then completed?**
+That is the only way the completion trigger runs. Inserting a completed row directly would leave the vehicle's
+location, battery and status wrong.
+
+### Reports (FR8–FR11)
+**What does FR8 show?** Completed trips and average duration by start zone, date and hour. Example: University
+Commons had 2 departures every weekday 8–9 a.m. (the housing-to-class peak).
+
+**What does FR9 show?** Trip counts, total km and average duration by provider and vehicle type. For example,
+Bird scooters made 11 trips covering 14.23 km.
+
+**What does FR10 show?** Unresolved tickets by provider and priority, how long they have been open, average
+repair time, and vehicles with repeated tickets (vehicle 2 has 3).
+
+**What does FR11 show and how would an operator use it?** Departures minus arrivals per zone over the week,
+next to the current available fleet. University Commons was −4: more vehicles left than arrived. Student Center
+was +4. So staff should move vehicles from Student Center back to Commons before the morning peak.
+
+**Any weakness in the reports?** Yes. FR11 counts vehicles with status `available` even when the battery is
+under 20% (vehicle 3), while FR1 hides them. We still need to agree on one definition of "rentable". Also, the
+FR8, FR9 and FR11 API endpoints currently report over all history rather than a selected date range.
+
+### Testing and quality
+**How did you test correctness?**
+- 39 automated pytest tests against a real PostgreSQL test database.
+- Every rejected operation is checked to leave no partial change.
+- Report values were checked by hand.
+- Data-quality queries after loading: overlaps, location continuity, rack/zone agreement.
+
+**Did testing find anything?**
+Yes, 3 real issues:
+- closing a ticket makes an in-use vehicle available
+- closing a ticket makes a retired vehicle available
+- a trip's zone can disagree with its rack
+
+These are documented in `docs/evidence/pytest_before_fix_a764cfe.txt`. *(Update this answer once fixed.)*
+
+### AI use
+**How did you use AI?**
+ChatGPT helped explore data sources and plan the work. Claude Code ran setup, fixed the seed, wrote the
+generator and tests, and checked results against the database.
+
+**What did AI get wrong or what needed checking?**
+- The pinned packages failed on Python 3.14, so we switched to 3.12.
+- One AI-written test expected the wrong error message. The database's behaviour was correct, so the test was fixed.
+- The original plan copied the starter inserts before checking their column names against the schema.
+
+**How did you verify AI output?**
+Every step was checked against the running database: a clean load, row counts, consistency queries,
+hand-calculated report values and the test results. Nothing was accepted just because the script ran.
+
+---
+
+## 3. AI usage log entries (for the final report)
+
+| Date | Tool | Task | What happened | Accepted / changed / rejected | How verified |
+|---|---|---|---|---|---|
+| Nov 26 | Claude Code | Docker setup | Install needed my Mac password, so I ran the command myself | Accepted | `docker info` showed server 29.9.3 |
+| Nov 26 | Claude Code | Fix seed SQL | Rewrote inserts to match the schema; trips loaded through triggers | Accepted | Fresh-volume load, no errors; row counts |
+| Nov 26 | Claude Code | Python env | Python 3.14 couldn't install the pinned libraries; used 3.12.8 | Changed approach | Server ran; all endpoints returned HTTP 200 |
+| Nov 26 | Claude Code | Dataset generator | Chicago sample + simulated week | Accepted | Consistency queries; FR8 hand check 5.91 min |
+| Nov 30 | Claude Code | Rule tests | 39 tests; one wrong expected message was fixed | Changed (1 test) | 36 pass / 3 real failures |
