@@ -1,0 +1,116 @@
+# pytest run at commit a764cfe on 2026-11-30 13:08 EST; PostgreSQL: 16.16
+============================= test session starts ==============================
+platform darwin -- Python 3.12.8, pytest-8.3.3, pluggy-1.7.0 -- /Users/madhvi/Desktop/Dbms project/urban-micromobility-db/backend/.venv/bin/python
+rootdir: /Users/madhvi/Desktop/Dbms project/urban-micromobility-db/backend
+plugins: anyio-4.16.0
+collecting ... collected 39 items
+
+tests/test_rules.py::TestRentalEligibility::test_19_percent_rejected_20_percent_permitted PASSED [  2%]
+tests/test_rules.py::TestRentalEligibility::test_missing_battery_blocks_rental PASSED [  5%]
+tests/test_rules.py::TestRentalEligibility::test_unserviceable_battery_blocks_rental[charging] PASSED [  7%]
+tests/test_rules.py::TestRentalEligibility::test_unserviceable_battery_blocks_rental[damaged] PASSED [ 10%]
+tests/test_rules.py::TestRentalEligibility::test_unserviceable_battery_blocks_rental[retired] PASSED [ 12%]
+tests/test_rules.py::TestRentalEligibility::test_unavailable_vehicle_blocks_rental[maintenance] PASSED [ 15%]
+tests/test_rules.py::TestRentalEligibility::test_unavailable_vehicle_blocks_rental[relocating] PASSED [ 17%]
+tests/test_rules.py::TestRentalEligibility::test_unavailable_vehicle_blocks_rental[retired] PASSED [ 20%]
+tests/test_rules.py::TestRentalEligibility::test_unavailable_vehicle_blocks_rental[in_use] PASSED [ 23%]
+tests/test_rules.py::TestOverlappingRentals::test_second_rider_cannot_take_vehicle_in_use PASSED [ 25%]
+tests/test_rules.py::TestOverlappingRentals::test_active_rider_cannot_start_second_trip PASSED [ 28%]
+tests/test_rules.py::TestOverlappingRentals::test_two_sessions_competing_for_one_vehicle PASSED [ 30%]
+tests/test_rules.py::TestTripCompletion::test_completion_updates_location_battery_and_status PASSED [ 33%]
+tests/test_rules.py::TestTripCompletion::test_completion_below_20_percent_sends_vehicle_to_maintenance PASSED [ 35%]
+tests/test_rules.py::TestTripCompletion::test_end_time_must_follow_start_time PASSED [ 38%]
+tests/test_rules.py::TestTripCompletion::test_distance_must_be_nonnegative PASSED [ 41%]
+tests/test_rules.py::TestTripCompletion::test_end_charge_must_be_0_to_100 PASSED [ 43%]
+tests/test_rules.py::TestTripCompletion::test_completion_requires_designated_rack PASSED [ 46%]
+tests/test_rules.py::TestTripCompletion::test_start_zone_must_match_start_rack FAILED [ 48%]
+tests/test_rules.py::TestTechnicianProvider::test_maintenance_assignment PASSED [ 51%]
+tests/test_rules.py::TestTechnicianProvider::test_relocation_assignment PASSED [ 53%]
+tests/test_rules.py::TestTechnicianProvider::test_battery_swap_assignment PASSED [ 56%]
+tests/test_rules.py::TestBatterySwap::test_valid_swap_installs_spare_and_restores_availability PASSED [ 58%]
+tests/test_rules.py::TestBatterySwap::test_removed_battery_must_be_the_installed_one PASSED [ 61%]
+tests/test_rules.py::TestBatterySwap::test_spare_already_installed_elsewhere_rejected PASSED [ 64%]
+tests/test_rules.py::TestBatterySwap::test_spare_from_other_provider_rejected PASSED [ 66%]
+tests/test_rules.py::TestBatterySwap::test_unserviceable_spare_rejected PASSED [ 69%]
+tests/test_rules.py::TestBatterySwap::test_same_battery_cannot_replace_itself PASSED [ 71%]
+tests/test_rules.py::TestMaintenanceAndRelocation::test_open_ticket_blocks_rental PASSED [ 74%]
+tests/test_rules.py::TestMaintenanceAndRelocation::test_vehicle_stays_unavailable_until_last_ticket_closes PASSED [ 76%]
+tests/test_rules.py::TestMaintenanceAndRelocation::test_closing_ticket_keeps_low_battery_vehicle_unavailable PASSED [ 79%]
+tests/test_rules.py::TestMaintenanceAndRelocation::test_in_progress_ticket_requires_technician PASSED [ 82%]
+tests/test_rules.py::TestMaintenanceAndRelocation::test_closed_ticket_requires_completion_time_and_notes PASSED [ 84%]
+tests/test_rules.py::TestMaintenanceAndRelocation::test_closing_ticket_does_not_release_active_rental FAILED [ 87%]
+tests/test_rules.py::TestMaintenanceAndRelocation::test_closing_ticket_does_not_release_retired_vehicle FAILED [ 89%]
+tests/test_rules.py::TestMaintenanceAndRelocation::test_relocation_completion_moves_vehicle PASSED [ 92%]
+tests/test_rules.py::TestMaintenanceAndRelocation::test_relocation_needs_different_racks PASSED [ 94%]
+tests/test_rules.py::TestMaintenanceAndRelocation::test_vehicle_on_trip_cannot_be_relocated PASSED [ 97%]
+tests/test_rules.py::TestMaintenanceAndRelocation::test_vehicle_being_relocated_cannot_be_rented PASSED [100%]
+
+=================================== FAILURES ===================================
+___________ TestTripCompletion.test_start_zone_must_match_start_rack ___________
+
+self = <test_rules.TestTripCompletion object at 0x10666e0c0>
+conn = <psycopg.Connection [INTRANS] (host=localhost user=micromobility_admin database=micromobility_test) at 0x1066a7f20>
+world = World(lime=37, bird=38, scooter=19, zone_a=37, zone_b=38, rack_a=37, rack_b=38, rack_b_lat=33.7578, rack_b_lon=-84.3824, rider1=37, rider2=38, lime_tech=37, bird_tech=38)
+
+    def test_start_zone_must_match_start_rack(self, conn, world):
+        """Rule 8: a rack belongs to one zone, so a trip's start zone must be its rack's zone."""
+        v = lime_vehicle(conn, world)
+>       assert_rejected(conn, lambda: start_trip(conn, world, world.rider1, v, zone=world.zone_b), "")
+
+tests/test_rules.py:234: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+conn = <psycopg.Connection [INTRANS] (host=localhost user=micromobility_admin database=micromobility_test) at 0x1066a7f20>
+action = <function TestTripCompletion.test_start_zone_must_match_start_rack.<locals>.<lambda> at 0x1066737e0>
+match = ''
+
+    def assert_rejected(conn, action, match):
+        """Run action in a savepoint, expect a database error, and verify nothing changed."""
+        before = snapshot(conn)
+>       with pytest.raises(psycopg.Error, match=match):
+E       Failed: DID NOT RAISE <class 'psycopg.Error'>
+
+tests/test_rules.py:84: Failed
+_ TestMaintenanceAndRelocation.test_closing_ticket_does_not_release_active_rental _
+
+self = <test_rules.TestMaintenanceAndRelocation object at 0x10666f6b0>
+conn = <psycopg.Connection [INTRANS] (host=localhost user=micromobility_admin database=micromobility_test) at 0x1066fd6a0>
+world = World(lime=67, bird=68, scooter=34, zone_a=67, zone_b=68, rack_a=67, rack_b=68, rack_b_lat=33.7578, rack_b_lon=-84.3824, rider1=67, rider2=68, lime_tech=67, bird_tech=68)
+
+    def test_closing_ticket_does_not_release_active_rental(self, conn, world):
+        v = lime_vehicle(conn, world)
+        start_trip(conn, world, world.rider1, v)
+        t = open_ticket(conn, v)                  # reported mid-ride; vehicle stays in_use
+        close_ticket(conn, t, world.lime_tech)
+>       assert vehicle(conn, v)["status"] == "in_use", \
+            "closing a ticket made a vehicle with an active trip rentable"
+E       AssertionError: closing a ticket made a vehicle with an active trip rentable
+E       assert 'available' == 'in_use'
+E         
+E         - in_use
+E         + available
+
+tests/test_rules.py:380: AssertionError
+_ TestMaintenanceAndRelocation.test_closing_ticket_does_not_release_retired_vehicle _
+
+self = <test_rules.TestMaintenanceAndRelocation object at 0x10666f890>
+conn = <psycopg.Connection [INTRANS] (host=localhost user=micromobility_admin database=micromobility_test) at 0x1066fc410>
+world = World(lime=69, bird=70, scooter=35, zone_a=69, zone_b=70, rack_a=69, rack_b=70, rack_b_lat=33.7578, rack_b_lon=-84.3824, rider1=69, rider2=70, lime_tech=69, bird_tech=70)
+
+    def test_closing_ticket_does_not_release_retired_vehicle(self, conn, world):
+        v = lime_vehicle(conn, world, status="retired")
+        close_ticket(conn, open_ticket(conn, v), world.lime_tech)
+>       assert vehicle(conn, v)["status"] == "retired", \
+            "closing a ticket brought a retired vehicle back into service"
+E       AssertionError: closing a ticket brought a retired vehicle back into service
+E       assert 'available' == 'retired'
+E         
+E         - retired
+E         + available
+
+tests/test_rules.py:386: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_rules.py::TestTripCompletion::test_start_zone_must_match_start_rack
+FAILED tests/test_rules.py::TestMaintenanceAndRelocation::test_closing_ticket_does_not_release_active_rental
+FAILED tests/test_rules.py::TestMaintenanceAndRelocation::test_closing_ticket_does_not_release_retired_vehicle
+========================= 3 failed, 36 passed in 1.41s =========================
