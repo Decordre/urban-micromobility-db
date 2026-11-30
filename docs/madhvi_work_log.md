@@ -83,8 +83,25 @@ All changes are in `db/02_triggers.sql`.
   unchanged, and the API returns HTTP 200.
 - **Tell Decordre:** these changes touch the trigger file he wrote. They need review before merging to `main`.
 
+### Step 6: Benchmarked the report queries (Nov 30)
+- `scripts/benchmark_reports.py` pulls the FR8, FR9, FR10, FR10b and FR11 SELECTs out of `db/queries.sql` unchanged.
+  It never runs the whole file, because earlier sections change data.
+- For each query it runs `ANALYZE`, a warm-up, then 5 runs of `EXPLAIN (ANALYZE, BUFFERS)`.
+- Server: PostgreSQL 16.16 on Docker (arm64). Date window as written in the file: 2026-11-01 to 2026-12-03.
+
+| Report | Rows | Scans | Median execution |
+|---|---|---|---|
+| FR8 demand | 25 | Seq Scan on trip, service_zone | 0.060 ms |
+| FR9 usage | 4 | Seq Scan on trip, vehicle, provider, vehicle_type | 0.077 ms |
+| FR10 summary | 4 | Seq Scan on maintenance_ticket, vehicle, provider | 0.044 ms |
+| FR10b repeat vehicles | 1 | Seq Scan on maintenance_ticket, vehicle, provider | 0.038 ms |
+| FR11 relocation | 3 | Seq Scan on trip, vehicle, parking_area, service_zone | 0.107 ms |
+
+- **What this means:** at this size (30 trips, 10 vehicles) every table fits in one or two pages, so PostgreSQL
+  correctly chooses sequential scans. None of our indexes was used, and **we make no speed-up claim**.
+- Full plans: `docs/evidence/benchmark_e2091c3.md`.
+
 ### Still to do
-- [ ] Benchmark FR8–FR11 with `EXPLAIN (ANALYZE, BUFFERS)`.
 - [ ] Decide what counts as "rentable". FR11 counts vehicle 3 (14%) as available but FR1 excludes it.
 - [ ] Final data dictionary in `docs/data_dictionary.md`.
 - [ ] Final report draft and AI usage log entries.
@@ -218,6 +235,20 @@ No, it's guarded. The trigger now rejects a trip whose zone doesn't match its ra
 the zone columns from `trip` and join `parking_area` instead. That touches the queries, API and indexes, so we
 list it as future work.
 
+### Performance
+**How fast are the reports?**
+All five run in about 0.1 ms or less on our dataset, measured with `EXPLAIN (ANALYZE, BUFFERS)`, median of 5 runs.
+
+**Did your indexes help?**
+Not at this size, and we don't claim they did. With 30 trips the planner picks sequential scans, because reading one
+small page is cheaper than going through an index. The indexes (for example `idx_trip_start_zone_time`) are there
+for a real fleet with millions of trips. We didn't test that scale, so it's listed as a limitation.
+
+**Why didn't FR8 use `idx_trip_start_zone_time`?**
+Two reasons. The table is tiny. Also, FR8 filters only on `start_time`, while that index leads with
+`start_zone_id`. A query that filters by time alone can't use it efficiently even on a large table. An index
+on `start_time` alone would suit FR8 better. Saying this shows you read the plan, not just the timing.
+
 ### AI use
 **How did you use AI?**
 ChatGPT helped explore data sources and plan the work. Claude Code ran setup, fixed the seed, wrote the
@@ -243,4 +274,5 @@ hand-calculated report values and the test results. Nothing was accepted just be
 | Nov 26 | Claude Code | Python env | Python 3.14 couldn't install the pinned libraries; used 3.12.8 | Changed approach | Server ran; all endpoints returned HTTP 200 |
 | Nov 26 | Claude Code | Dataset generator | Chicago sample + simulated week | Accepted | Consistency queries; FR8 hand check 5.91 min |
 | Nov 30 | Claude Code | Rule tests | 39 tests; one wrong expected message was fixed | Changed (1 test) | 36 pass / 3 real failures |
+| Nov 30 | Claude Code | Benchmark script | First version's regex grabbed the wrong SQL (syntax error at `ORDER`); fixed | Changed | Re-run; row counts match the API reports |
 | Nov 30 | Claude Code | Trigger fixes | Guarded ticket closure; enforced start zone = rack zone | Accepted (guard, not full 3NF fix) | 41/41 pass; fresh seed load; API 200 |
