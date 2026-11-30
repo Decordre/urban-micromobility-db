@@ -101,9 +101,19 @@ All changes are in `db/02_triggers.sql`.
   correctly chooses sequential scans. None of our indexes was used, and **we make no speed-up claim**.
 - Full plans: `docs/evidence/benchmark_e2091c3.md`.
 
+### Step 7: Data dictionary (Nov 30)
+- `docs/data_dictionary.md` is built from the live database catalog, not copied from the design draft. It covers:
+  - all 12 tables: type, nullability, default, keys and rules, meaning, and a real example value from the seed
+  - status meanings, the indexes, a trigger summary and the 3NF note
+  - **rules the database does not enforce**
+- Every example value was checked against the database. Three I had written from memory were wrong and were corrected
+  (a distance, a charge and a time).
+- New limitation, confirmed by a rolled-back insert: a Lime vehicle can be given a Bird battery by a direct INSERT or
+  UPDATE on `vehicle`. Only the swap trigger checks the battery's provider.
+
 ### Still to do
 - [ ] Decide what counts as "rentable". FR11 counts vehicle 3 (14%) as available but FR1 excludes it.
-- [ ] Final data dictionary in `docs/data_dictionary.md`.
+- [x] Final data dictionary in `docs/data_dictionary.md`.
 - [ ] Final report draft and AI usage log entries.
 - [ ] Record my video segment: FR6–FR11 plus one rejected transaction (about 5 min).
 
@@ -235,6 +245,15 @@ No, it's guarded. The trigger now rejects a trip whose zone doesn't match its ra
 the zone columns from `trip` and join `parking_area` instead. That touches the queries, API and indexes, so we
 list it as future work.
 
+**Which rules does the database NOT enforce?**
+Being upfront about these scores better than being caught out:
+- A vehicle can be given another provider's battery by a direct insert. Only swaps check the provider.
+- A trip's zone is checked only when the trip starts, not on later edits.
+- Ticket and relocation completion times aren't checked against their start times.
+- Cancelling a relocation doesn't reset the vehicle's status.
+
+The full list is at the end of `docs/data_dictionary.md`.
+
 ### Performance
 **How fast are the reports?**
 All five run in about 0.1 ms or less on our dataset, measured with `EXPLAIN (ANALYZE, BUFFERS)`, median of 5 runs.
@@ -275,4 +294,5 @@ hand-calculated report values and the test results. Nothing was accepted just be
 | Nov 26 | Claude Code | Dataset generator | Chicago sample + simulated week | Accepted | Consistency queries; FR8 hand check 5.91 min |
 | Nov 30 | Claude Code | Rule tests | 39 tests; one wrong expected message was fixed | Changed (1 test) | 36 pass / 3 real failures |
 | Nov 30 | Claude Code | Benchmark script | First version's regex grabbed the wrong SQL (syntax error at `ORDER`); fixed | Changed | Re-run; row counts match the API reports |
+| Nov 30 | Claude Code | Data dictionary | 3 example values written from memory were wrong | Corrected | Each example checked by query; limitation proven with rolled-back insert |
 | Nov 30 | Claude Code | Trigger fixes | Guarded ticket closure; enforced start zone = rack zone | Accepted (guard, not full 3NF fix) | 41/41 pass; fresh seed load; API 200 |
