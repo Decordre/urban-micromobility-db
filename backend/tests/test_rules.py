@@ -231,7 +231,15 @@ class TestTripCompletion:
     def test_start_zone_must_match_start_rack(self, conn, world):
         """Rule 8: a rack belongs to one zone, so a trip's start zone must be its rack's zone."""
         v = lime_vehicle(conn, world)
-        assert_rejected(conn, lambda: start_trip(conn, world, world.rider1, v, zone=world.zone_b), "")
+        assert_rejected(conn, lambda: start_trip(conn, world, world.rider1, v, zone=world.zone_b), "Rule 8")
+        assert vehicle(conn, v)["status"] == "available"
+
+    def test_start_zone_is_derived_from_rack_when_omitted(self, conn, world):
+        v = lime_vehicle(conn, world)
+        trip = val(conn, "INSERT INTO trip (rider_id, vehicle_id, start_parking_area_id, start_latitude, "
+                         "start_longitude, start_time, trip_status) VALUES (%s, %s, %s, 33.7528, -84.3861, %s, "
+                         "'active') RETURNING trip_id", (world.rider1, v, world.rack_a, T0))
+        assert val(conn, "SELECT start_zone_id FROM trip WHERE trip_id = %s", (trip,)) == world.zone_a
 
 
 # ---------------------------------------------------------------------------
@@ -379,6 +387,14 @@ class TestMaintenanceAndRelocation:
         close_ticket(conn, t, world.lime_tech)
         assert vehicle(conn, v)["status"] == "in_use", \
             "closing a ticket made a vehicle with an active trip rentable"
+        assert_rejected(conn, lambda: start_trip(conn, world, world.rider2, v), "currently in_use")
+
+    def test_ticket_open_at_trip_end_holds_vehicle_for_maintenance(self, conn, world):
+        v = lime_vehicle(conn, world)
+        trip = start_trip(conn, world, world.rider1, v)
+        open_ticket(conn, v)                      # reported mid-ride
+        complete_trip(conn, world, trip)
+        assert vehicle(conn, v)["status"] == "maintenance"
 
     def test_closing_ticket_does_not_release_retired_vehicle(self, conn, world):
         v = lime_vehicle(conn, world, status="retired")
