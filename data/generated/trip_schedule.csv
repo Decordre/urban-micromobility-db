@@ -1,0 +1,31 @@
+trip_id,source_trip_id,source_vendor,rider_id,vehicle_id,provider,vehicle_type,start_rack,end_rack,start_time,end_time,duration_s,distance_km,start_charge,end_charge
+1,00039fce-339c-43ce-803d-3c93a04c8eb6,bird,10,4,Bird GSU Fleet,e-scooter,University Commons Piedmont Rack,Gilmer St / Library North Rack,2026-11-16 08:20:00,2026-11-16 08:26:33,393,1.56,92,84
+2,00048a7c-94dd-405c-8558-f2c342415095,bird,13,9,Bird GSU Fleet,e-bike,University Commons Piedmont Rack,Student Center Courtland Plaza,2026-11-16 08:39:00,2026-11-16 08:44:16,316,1.33,90,85
+3,08747d84-8584-4435-bcf0-e7fc00eb87d3,lime,8,1,Lime Atlanta,e-scooter,Gilmer St / Library North Rack,Student Center Courtland Plaza,2026-11-16 12:21:00,2026-11-16 12:35:01,841,2.20,88,77
+4,00054682-c2ce-40b0-827b-e9fe2c229086,bird,11,9,Bird GSU Fleet,e-bike,Student Center Courtland Plaza,Gilmer St / Library North Rack,2026-11-16 15:34:00,2026-11-16 15:39:09,309,1.10,85,81
+5,0005812e-6031-4783-acc7-93dc9bcb211a,bird,9,7,Bird GSU Fleet,e-scooter,Gilmer St / Library North Rack,University Commons Piedmont Rack,2026-11-16 17:24:00,2026-11-16 17:27:56,236,0.44,86,83
+6,0005f47d-e506-4a0f-bcea-8470beb858aa,bird,4,7,Bird GSU Fleet,e-scooter,University Commons Piedmont Rack,Gilmer St / Library North Rack,2026-11-17 08:04:00,2026-11-17 08:07:21,201,0.73,83,79
+7,0874af8c-152e-405a-b794-e85c291d022f,lime,11,1,Lime Atlanta,e-scooter,University Commons Piedmont Rack,Student Center Courtland Plaza,2026-11-17 08:33:00,2026-11-17 08:44:51,711,2.30,77,65
+8,0006703b-ce71-43a5-bef3-6774ed49e7d8,bird,9,4,Bird GSU Fleet,e-scooter,Gilmer St / Library North Rack,Student Center Courtland Plaza,2026-11-17 12:11:00,2026-11-17 12:17:40,400,2.03,84,73
+9,0006f0de-5d00-4086-bbc2-7b2590b566bb,bird,10,4,Bird GSU Fleet,e-scooter,Student Center Courtland Plaza,Gilmer St / Library North Rack,2026-11-17 15:46:00,2026-11-17 15:51:36,336,0.57,73,70
+10,0874b297-a0fb-4489-b669-b26d7c97a00e,lime,3,5,Lime Atlanta,e-scooter,Gilmer St / Library North Rack,University Commons Piedmont Rack,2026-11-17 17:16:00,2026-11-17 17:28:37,757,1.32,81,74
+11,087565d2-28cd-445c-bbc7-94537cc0c692,lime,8,5,Lime Atlanta,e-scooter,University Commons Piedmont Rack,Gilmer St / Library North Rack,2026-11-18 08:19:00,2026-11-18 08:26:22,442,0.99,74,69
+12,0875d060-8c6f-4e2a-b338-a38417e29912,lime,5,6,Lime Atlanta,e-bike,University Commons Piedmont Rack,Student Center Courtland Plaza,2026-11-18 08:36:00,2026-11-18 08:38:21,141,0.46,73,71
+13,0008cbbd-c66c-4dbe-96dd-eda691f0351d,bird,11,9,Bird GSU Fleet,e-bike,Gilmer St / Library North Rack,Student Center Courtland Plaza,2026-11-18 12:23:00,2026-11-18 12:28:45,345,1.20,81,76
+14,00090ca8-6fdf-4f5a-b9bd-faca75ed86ec,bird,9,9,Bird GSU Fleet,e-bike,Student Center Courtland Plaza,Gilmer St / Library North Rack,2026-11-18 15:38:00,2026-11-18 15:42:29,269,0.93,76,72
+15,000a0722-e641-424d-9b63-4ac642984c4b,bird,4,7,Bird GSU Fleet,e-scooter,Gilmer St / Library North Rack,University Commons Piedmont Rack,2026-11-18 17:12:00,2026-11-18 17:17:18,318,0.43,79,76
+16,000a0deb-721e-4c43-a536-7a6501fe9a06,bird,11,7,Bird GSU Fleet,e-scooter,University Commons Piedmont Rack,Gilmer St / Library North Rack,2026-11-19 08:11:00,2026-11-19 08:18:14,434,1.40,76,69
+17,0876af06-fd46-40b0-b7e5-d5f13e1cff5b,lime,6,6,Lime Atlanta,e-bike,University Commons Piedmont Rack,Student Center Courtland Plaza,2026-11-19 08:34:00,2026-11-19 08:46:25,745,1.85,71,64
+18,000b3067-3302-49e1-9f4b-aa2defd22bdf,bird,9,9,Bird GSU Fleet,e-bike,Gilmer St / Library North Rack,Student Center Courtland Plaza,2026-11-19 12:25:00,2026-11-19 12:29:51,291,1.57,72,66
+19,0876e2c3-8bf7-4d60-be0a-16c1dbfceb26,lime,12,2,Lime Atlanta,e-bike,Student Center Courtland Plaza,Gilmer St / Library North Rack,2026-11-19 15:32:00,2026-11-19 15:43:35,695,2.40,95,86
+20,08773b8a-c4b1-4c5d-b6a3-2b7e52520802,lime,4,2,Lime Atlanta,e-bike,Gilmer St / Library North Rack,University Commons Piedmont Rack,2026-11-19 17:30:00,2026-11-19 17:36:18,378,0.59,86,83
+21,08774ceb-878d-4e37-b283-ec6dc7accc16,lime,3,2,Lime Atlanta,e-bike,University Commons Piedmont Rack,Gilmer St / Library North Rack,2026-11-20 08:12:00,2026-11-20 08:17:38,338,1.20,83,78
+22,000babb1-364c-4c18-9d73-3a2b3aefc809,bird,11,8,Bird GSU Fleet,e-scooter,University Commons Piedmont Rack,Student Center Courtland Plaza,2026-11-20 08:40:00,2026-11-20 08:46:30,390,2.12,69,58
+23,08774e9f-af8d-40b5-bd42-d7bd562d9169,lime,7,2,Lime Atlanta,e-bike,Gilmer St / Library North Rack,Student Center Courtland Plaza,2026-11-20 12:18:00,2026-11-20 12:25:14,434,1.68,78,72
+24,08774fb7-542a-491f-bda1-752d78c4a431,lime,7,2,Lime Atlanta,e-bike,Student Center Courtland Plaza,Gilmer St / Library North Rack,2026-11-20 15:31:00,2026-11-20 15:34:06,186,0.56,72,70
+25,08776464-1234-4d7a-bbad-d9a278ecaaa7,lime,6,2,Lime Atlanta,e-bike,Gilmer St / Library North Rack,University Commons Piedmont Rack,2026-11-20 17:20:00,2026-11-20 17:35:33,933,1.56,70,64
+26,000cc034-20e2-4b28-a345-8acb8ba822ee,bird,5,9,Bird GSU Fleet,e-bike,University Commons Piedmont Rack,Student Center Courtland Plaza,2026-11-21 11:38:00,2026-11-21 11:42:08,248,0.87,66,62
+27,000d869f-1155-46ab-879b-6cce69ab1c73,bird,7,8,Bird GSU Fleet,e-scooter,Student Center Courtland Plaza,University Commons Piedmont Rack,2026-11-21 14:00:00,2026-11-21 14:03:22,202,0.92,96,91
+28,08778785-6438-400d-bf66-6df1fdee54c1,lime,3,1,Lime Atlanta,e-scooter,Student Center Courtland Plaza,University Commons Piedmont Rack,2026-11-21 20:30:00,2026-11-21 20:39:17,557,1.84,65,55
+29,000dafbc-d5eb-4a29-9857-2a34f4978b81,bird,10,8,Bird GSU Fleet,e-scooter,University Commons Piedmont Rack,Gilmer St / Library North Rack,2026-11-22 10:53:00,2026-11-22 10:59:05,365,1.76,91,82
+30,000dd583-27a5-49a3-8b31-03d45a19f6d2,bird,6,8,Bird GSU Fleet,e-scooter,Gilmer St / Library North Rack,University Commons Piedmont Rack,2026-11-22 16:31:00,2026-11-22 16:50:08,1148,2.27,82,70

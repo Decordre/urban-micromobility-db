@@ -3,6 +3,9 @@ services:
     image: postgres:16-alpine
     container_name: atlanta_micromobility_db
     restart: unless-stopped
+    # Stored timestamps are campus local time, so the server clock must match:
+    # CURRENT_TIMESTAMP (trip start default, FR10 ticket age) would otherwise be UTC.
+    command: ["postgres", "-c", "timezone=America/New_York"]
     env_file:
       - .env
     ports:

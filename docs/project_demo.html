@@ -1,0 +1,834 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GSU Micromobility Demo</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f5f2;
+  --surface: #fcfcfb;
+  --surface-2: #f0efec;
+  --border: #e2e0da;
+  --text: #0b0b0b;
+  --text-2: #52514e;
+  --text-3: #75736e;
+  --accent: #2a78d6;
+  --accent-soft: #e3eefb;
+  --series-1: #2a78d6;
+  --div-pos: #2a78d6;
+  --div-neg: #e34948;
+  --div-mid: #c9c7c0;
+  --good: #0a7d0a;
+  --good-bg: #e4f4e4;
+  --warn: #8a5a00;
+  --warn-bg: #fdf1d6;
+  --crit: #b42f2f;
+  --crit-bg: #fbe5e5;
+  --info: #1c5cab;
+  --info-bg: #e3eefb;
+  --muted-bg: #ecebe7;
+  --code-bg: #1e1e1c;
+  --code-text: #ecebe6;
+  --shadow: 0 1px 2px rgba(0,0,0,.05), 0 4px 16px rgba(0,0,0,.04);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #121211; --surface: #1a1a19; --surface-2: #232321; --border: #33332f;
+    --text: #f0efec; --text-2: #c3c2b7; --text-3: #9a988f;
+    --accent: #3987e5; --accent-soft: #1c2b40; --series-1: #3987e5;
+    --div-pos: #3987e5; --div-neg: #e66767; --div-mid: #4a4a46;
+    --good: #5fd35f; --good-bg: #183218; --warn: #fab219; --warn-bg: #3a2e10;
+    --crit: #f08080; --crit-bg: #3d1c1c; --info: #86b6ef; --info-bg: #1c2b40;
+    --muted-bg: #2a2a27; --code-bg: #0e0e0d; --code-text: #e6e5df;
+    --shadow: 0 1px 2px rgba(0,0,0,.4);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121211; --surface: #1a1a19; --surface-2: #232321; --border: #33332f;
+  --text: #f0efec; --text-2: #c3c2b7; --text-3: #9a988f;
+  --accent: #3987e5; --accent-soft: #1c2b40; --series-1: #3987e5;
+  --div-pos: #3987e5; --div-neg: #e66767; --div-mid: #4a4a46;
+  --good: #5fd35f; --good-bg: #183218; --warn: #fab219; --warn-bg: #3a2e10;
+  --crit: #f08080; --crit-bg: #3d1c1c; --info: #86b6ef; --info-bg: #1c2b40;
+  --muted-bg: #2a2a27; --code-bg: #0e0e0d; --code-text: #e6e5df;
+  --shadow: 0 1px 2px rgba(0,0,0,.4);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+a { color: var(--accent); }
+code, pre, .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .86em; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+
+/* top bar */
+.top { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+.top .wrap { display: flex; align-items: center; gap: 12px; height: 54px; }
+.brand { min-width: 0; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nav { display: flex; gap: 4px; margin-left: auto; overflow-x: auto; min-width: 0; }
+.nav a { text-decoration: none; color: var(--text-2); padding: 6px 10px; border-radius: 8px; white-space: nowrap; font-size: 14px; }
+.nav a:hover { background: var(--surface-2); color: var(--text); }
+.icon-btn { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 8px;
+  width: 34px; height: 34px; cursor: pointer; flex: none; }
+
+/* hero */
+.hero { padding: 40px 0 24px; }
+.hero h1 { font-size: clamp(26px, 4vw, 38px); line-height: 1.15; margin: 0 0 10px; letter-spacing: -.01em; }
+.hero p.lead { font-size: 17px; color: var(--text-2); max-width: 760px; margin: 0 0 22px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.stat { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+.stat b { display: block; font-size: 26px; line-height: 1.1; }
+.stat span { color: var(--text-2); font-size: 13px; }
+.cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.btn { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--border); background: var(--surface);
+  color: var(--text); padding: 9px 14px; border-radius: 10px; cursor: pointer; font: inherit; font-size: 14px; text-decoration: none; }
+.btn:hover { border-color: var(--text-3); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn:disabled { opacity: .5; cursor: default; }
+
+section.block { padding: 36px 0 8px; scroll-margin-top: 60px; }
+section.block > h2 { font-size: 24px; margin: 0 0 4px; }
+section.block > p.sub { color: var(--text-2); margin: 0 0 18px; max-width: 780px; }
+
+.note { display: flex; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--accent);
+  border-radius: 10px; padding: 12px 14px; color: var(--text-2); font-size: 14px; margin-bottom: 16px; }
+
+/* player */
+.player { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; }
+.stage { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow);
+  display: flex; flex-direction: column; min-height: 560px; overflow: hidden; }
+.stage-head { padding: 16px 20px 10px; border-bottom: 1px solid var(--border); }
+.chip-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }
+.chip { flex: none; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border); }
+.chip.tag { background: var(--accent-soft); color: var(--info); border-color: transparent; }
+.stage-head h3 { margin: 0; font-size: 21px; }
+.screen { flex: 1; padding: 18px 20px; overflow: auto; animation: fade .35s ease; }
+@keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.say { margin: 0 20px 12px; background: var(--surface-2); border-radius: 10px; padding: 10px 12px; font-size: 14px; color: var(--text-2); }
+.say b { color: var(--text); }
+.controls { display: flex; align-items: center; gap: 8px; padding: 10px 20px 14px; border-top: 1px solid var(--border); }
+.controls .btn { padding: 7px 12px; }
+.time { margin-left: auto; color: var(--text-3); font-size: 13px; font-variant-numeric: tabular-nums; }
+.segs { display: flex; gap: 3px; padding: 0 20px 12px; }
+.seg { flex: 1; height: 6px; border-radius: 3px; background: var(--muted-bg); cursor: pointer; position: relative; overflow: hidden; border: 0; padding: 0; }
+.seg i { position: absolute; inset: 0; width: 0; background: var(--accent); }
+.seg.done i { width: 100%; }
+.chapters { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: auto; max-height: 640px; }
+.chapters ol { list-style: none; margin: 0; padding: 6px; }
+.chapters li button { width: 100%; text-align: left; display: grid; grid-template-columns: 30px 1fr; gap: 6px; align-items: start;
+  background: none; border: 0; color: var(--text-2); font: inherit; font-size: 13.5px; padding: 7px 8px; border-radius: 8px; cursor: pointer; }
+.chapters li button:hover { background: var(--surface-2); }
+.chapters li button.on { background: var(--accent-soft); color: var(--text); }
+.chapters .n { font-variant-numeric: tabular-nums; color: var(--text-3); font-weight: 600; }
+.chapters li button.on .n { color: var(--accent); }
+.chapters .grp { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-3); padding: 10px 10px 4px; }
+
+/* content atoms */
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+.card h4 { margin: 0 0 6px; font-size: 14px; }
+.card .k { font-size: 12px; color: var(--text-3); text-transform: uppercase; letter-spacing: .05em; }
+.muted { color: var(--text-2); }
+.small { font-size: 13px; }
+.tbl-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { padding: 7px 10px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+th { background: var(--surface-2); font-weight: 600; color: var(--text-2); font-size: 12.5px; }
+tr:last-child td { border-bottom: 0; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+pre.sql { background: var(--code-bg); color: var(--code-text); padding: 10px 12px; border-radius: 10px; overflow-x: auto; margin: 0 0 12px; line-height: 1.45; }
+.pill { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 600; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pill.good { background: var(--good-bg); color: var(--good); }
+.pill.warn { background: var(--warn-bg); color: var(--warn); }
+.pill.crit { background: var(--crit-bg); color: var(--crit); }
+.pill.info { background: var(--info-bg); color: var(--info); }
+.pill.muted { background: var(--muted-bg); color: var(--text-2); }
+.flow { display: flex; align-items: stretch; gap: 8px; flex-wrap: wrap; }
+.flow .arrow { align-self: center; color: var(--text-3); font-size: 20px; }
+.veh { flex: 1 1 190px; min-width: 190px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+.veh .t { font-size: 12px; color: var(--text-3); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
+.veh .name { font-weight: 600; margin-bottom: 6px; }
+.veh .row { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--text-2); margin-top: 5px; }
+.batt { height: 6px; border-radius: 3px; background: var(--muted-bg); margin-top: 6px; overflow: hidden; }
+.batt i { display: block; height: 100%; background: var(--series-1); border-radius: 3px; }
+.batt.low i { background: var(--div-neg); }
+.changed { outline: 2px solid var(--accent); outline-offset: -1px; }
+.rej { display: grid; grid-template-columns: 22px 1fr; gap: 8px; padding: 9px 12px; border-radius: 10px; background: var(--crit-bg); margin-bottom: 8px; font-size: 13.5px; }
+.rej .x { color: var(--crit); font-weight: 700; }
+.rej .msg { font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; color: var(--text); word-break: break-word; }
+.ok { display: grid; grid-template-columns: 22px 1fr; gap: 8px; padding: 9px 12px; border-radius: 10px; background: var(--good-bg); margin-bottom: 8px; font-size: 13.5px; }
+.ok .x { color: var(--good); font-weight: 700; }
+h5 { margin: 14px 0 8px; font-size: 13px; color: var(--text-2); text-transform: uppercase; letter-spacing: .05em; }
+.pipeline { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; counter-reset: p; }
+.pipeline .step { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; position: relative; }
+.pipeline .step b { display: block; font-size: 20px; }
+.groups { display: grid; gap: 10px; }
+.groups .g { border: 1px solid var(--border); border-radius: 12px; padding: 10px; }
+.groups .g > div:first-child { font-weight: 600; font-size: 13px; margin-bottom: 8px; }
+.boxes { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.box { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 13px; background: var(--surface); }
+.box b { font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; display: block; }
+.box.hl { border-color: var(--accent); background: var(--accent-soft); }
+.box .warnline { color: var(--warn); font-weight: 600; }
+
+/* charts */
+.chart { margin: 4px 0 10px; }
+.chart .title { font-weight: 600; font-size: 14px; margin-bottom: 2px; }
+.chart .cap { color: var(--text-2); font-size: 12.5px; margin-bottom: 10px; }
+.hbar { display: grid; grid-template-columns: minmax(120px, 190px) 1fr; gap: 6px 10px; align-items: center; font-size: 13px; }
+.hbar .lab { color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hbar .track { position: relative; height: 22px; }
+.hbar .bar { position: absolute; left: 0; top: 3px; height: 16px; background: var(--series-1); border-radius: 0 4px 4px 0; cursor: default; }
+.hbar .val { position: absolute; top: 1px; font-size: 12.5px; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cols { display: flex; align-items: flex-end; gap: 6px; height: 170px; border-bottom: 1px solid var(--border); padding: 0 4px; }
+.cols .c { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+.cols .c i { display: block; width: 100%; max-width: 44px; background: var(--series-1); border-radius: 4px 4px 0 0; }
+.cols .c span { font-size: 12px; color: var(--text); margin-bottom: 3px; font-variant-numeric: tabular-nums; }
+.xlabels { display: flex; gap: 6px; padding: 4px 4px 0; }
+.xlabels span { flex: 1; text-align: center; font-size: 12px; color: var(--text-3); }
+.div { display: grid; grid-template-columns: minmax(130px, 220px) 1fr; gap: 6px 10px; align-items: center; font-size: 13px; }
+.div .track { position: relative; height: 24px; }
+.div .mid { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--div-mid); }
+.div .bar { position: absolute; top: 4px; height: 16px; }
+.div .bar.pos { left: 50%; background: var(--div-pos); border-radius: 0 4px 4px 0; }
+.div .bar.neg { right: 50%; background: var(--div-neg); border-radius: 4px 0 0 4px; }
+.div .val { position: absolute; top: 2px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.legend { display: flex; gap: 14px; font-size: 12.5px; color: var(--text-2); margin-top: 8px; flex-wrap: wrap; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.tip { position: fixed; z-index: 50; pointer-events: none; background: var(--surface); color: var(--text); border: 1px solid var(--border);
+  box-shadow: var(--shadow); border-radius: 8px; padding: 6px 9px; font-size: 12.5px; opacity: 0; transition: opacity .1s; }
+
+/* requirements */
+.req-list { display: grid; gap: 8px; }
+.req { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: start; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+.req .num { font-weight: 700; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.req .what { font-weight: 600; }
+.req .how { color: var(--text-2); font-size: 13.5px; margin-top: 2px; }
+.req .side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.req .link { font-size: 12.5px; background: none; border: 0; color: var(--accent); cursor: pointer; padding: 0; font: inherit; font-size: 12.5px; }
+.req-group { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-3); margin: 18px 0 6px; }
+.filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.filters button { border: 1px solid var(--border); background: var(--surface); color: var(--text-2); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+.filters button.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
+.tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 12px; font: inherit; color: var(--text-2); cursor: pointer; }
+.tabs button.on { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+.fr { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 12px; align-items: center; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; }
+.fr .id { font-weight: 700; color: var(--accent); }
+.fr .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+
+/* verify */
+.verify-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.verify-bar input { flex: 1 1 240px; min-width: 0; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; }
+.check { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+.check:last-child { border-bottom: 0; }
+.check .st { font-weight: 700; }
+.check .st.pass { color: var(--good); } .check .st.fail { color: var(--crit); } .check .st.wait { color: var(--text-3); }
+.check .d { font-size: 13px; color: var(--text-2); word-break: break-word; }
+.report-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+footer { color: var(--text-3); font-size: 13px; padding: 40px 0 60px; }
+
+@media (max-width: 860px) {
+  .player { grid-template-columns: minmax(0, 1fr); }
+  .chapters { max-height: 260px; }
+  .stage { min-height: 0; }
+  .req { grid-template-columns: 34px minmax(0, 1fr); }
+  .req .side { grid-column: 2; align-items: flex-start; flex-direction: row; flex-wrap: wrap; }
+  .fr { grid-template-columns: 44px minmax(0, 1fr); }
+  .fr .acts { grid-column: 2; justify-content: flex-start; }
+  .nav a { padding: 6px 7px; }
+}
+</style>
+</head>
+<body>
+<!--DATA--><script id="evidence" type="application/json">{"captured_at": "2026-11-30 23:33", "commit": "e9933d2", "server": "16.16", "counts": {"provider": 2, "vehicle_type": 2, "service_zone": 3, "parking_area": 3, "rider": 13, "technician": 4, "battery": 15, "vehicle": 10, "trip": 30, "battery_swap": 2, "maintenance_ticket": 8, "relocation_task": 4}, "fk_count": 22, "triggers": [{"tbl": "battery_swap", "name": "trg_before_battery_swap", "timing": "BEFORE"}, {"tbl": "maintenance_ticket", "name": "trg_maintenance_lifecycle", "timing": "AFTER"}, {"tbl": "relocation_task", "name": "trg_relocation_lifecycle", "timing": "BEFORE"}, {"tbl": "trip", "name": "trg_after_trip_complete", "timing": "AFTER"}, {"tbl": "trip", "name": "trg_before_trip_insert", "timing": "BEFORE"}], "samples": {"provider": [{"provider_id": 1, "provider_name": "Lime Atlanta", "contact_information": "ops-atl@lime.example.com | 404-555-0101"}, {"provider_id": 2, "provider_name": "Bird GSU Fleet", "contact_information": "gsu-support@bird.example.com | 404-555-0102"}], "parking_area": [{"parking_area_id": 1, "name": "Gilmer St / Library North Rack", "zone_name": "GSU Central Core (Gilmer & Hurt Park)"}, {"parking_area_id": 2, "name": "Student Center Courtland Plaza", "zone_name": "GSU Student Center & Rec Hub"}, {"parking_area_id": 3, "name": "University Commons Piedmont Rack", "zone_name": "GSU Piedmont North & Commons"}], "vehicle": [{"vehicle_id": 1, "provider_name": "Lime Atlanta", "type_name": "e-scooter", "operational_status": "available", "installed_battery_id": 1, "charge_percentage": 55}, {"vehicle_id": 2, "provider_name": "Lime Atlanta", "type_name": "e-bike", "operational_status": "maintenance", "installed_battery_id": 13, "charge_percentage": 64}, {"vehicle_id": 3, "provider_name": "Lime Atlanta", "type_name": "e-scooter", "operational_status": "available", "installed_battery_id": 3, "charge_percentage": 14}, {"vehicle_id": 4, "provider_name": "Bird GSU Fleet", "type_name": "e-scooter", "operational_status": "available", "installed_battery_id": 4, "charge_percentage": 70}, {"vehicle_id": 5, "provider_name": "Lime Atlanta", "type_name": "e-scooter", "operational_status": "available", "installed_battery_id": 7, "charge_percentage": 69}, {"vehicle_id": 6, "provider_name": "Lime Atlanta", "type_name": "e-bike", "operational_status": "maintenance", "installed_battery_id": 8, "charge_percentage": 64}, {"vehicle_id": 7, "provider_name": "Bird GSU Fleet", "type_name": "e-scooter", "operational_status": "available", "installed_battery_id": 9, "charge_percentage": 69}, {"vehicle_id": 8, "provider_name": "Bird GSU Fleet", "type_name": "e-scooter", "operational_status": "available", "installed_battery_id": 15, "charge_percentage": 70}, {"vehicle_id": 9, "provider_name": "Bird GSU Fleet", "type_name": "e-bike", "operational_status": "maintenance", "installed_battery_id": 11, "charge_percentage": 62}, {"vehicle_id": 10, "provider_name": "Bird GSU Fleet", "type_name": "e-bike", "operational_status": "available", "installed_battery_id": 12, "charge_percentage": 58}], "trip": [{"trip_id": 1, "rider_id": 10, "vehicle_id": 4, "from_rack": 3, "to_rack": 1, "start_time": "2026-11-16 08:20:00", "end_time": "2026-11-16 08:26:33", "distance": 1.56, "end_battery_charge": 84, "trip_status": "completed"}, {"trip_id": 2, "rider_id": 13, "vehicle_id": 9, "from_rack": 3, "to_rack": 2, "start_time": "2026-11-16 08:39:00", "end_time": "2026-11-16 08:44:16", "distance": 1.33, "end_battery_charge": 85, "trip_status": "completed"}, {"trip_id": 3, "rider_id": 8, "vehicle_id": 1, "from_rack": 1, "to_rack": 2, "start_time": "2026-11-16 12:21:00", "end_time": "2026-11-16 12:35:01", "distance": 2.2, "end_battery_charge": 77, "trip_status": "completed"}, {"trip_id": 4, "rider_id": 11, "vehicle_id": 9, "from_rack": 2, "to_rack": 1, "start_time": "2026-11-16 15:34:00", "end_time": "2026-11-16 15:39:09", "distance": 1.1, "end_battery_charge": 81, "trip_status": "completed"}, {"trip_id": 5, "rider_id": 9, "vehicle_id": 7, "from_rack": 1, "to_rack": 3, "start_time": "2026-11-16 17:24:00", "end_time": "2026-11-16 17:27:56", "distance": 0.44, "end_battery_charge": 83, "trip_status": "completed"}], "maintenance_ticket": [{"ticket_id": 1, "vehicle_id": 2, "technician_id": 1, "priority": "low", "status": "closed", "opening_time": "2026-11-16 06:00:00", "completion_time": "2026-11-16 10:00:00"}, {"ticket_id": 2, "vehicle_id": 7, "technician_id": 2, "priority": "high", "status": "closed", "opening_time": "2026-11-17 10:00:00", "completion_time": "2026-11-17 15:30:00"}, {"ticket_id": 3, "vehicle_id": 2, "technician_id": 3, "priority": "medium", "status": "closed", "opening_time": "2026-11-18 06:00:00", "completion_time": "2026-11-18 12:00:00"}, {"ticket_id": 4, "vehicle_id": 5, "technician_id": 3, "priority": "low", "status": "closed", "opening_time": "2026-11-19 09:15:00", "completion_time": "2026-11-20 11:00:00"}, {"ticket_id": 5, "vehicle_id": 8, "technician_id": 4, "priority": "high", "status": "closed", "opening_time": "2026-11-20 13:00:00", "completion_time": "2026-11-20 16:45:00"}, {"ticket_id": 6, "vehicle_id": 2, "technician_id": null, "priority": "medium", "status": "open", "opening_time": "2026-11-21 08:00:00", "completion_time": null}, {"ticket_id": 7, "vehicle_id": 9, "technician_id": 4, "priority": "critical", "status": "in_progress", "opening_time": "2026-11-22 18:00:00", "completion_time": null}, {"ticket_id": 8, "vehicle_id": 6, "technician_id": null, "priority": "low", "status": "open", "opening_time": "2026-11-22 20:00:00", "completion_time": null}]}, "fr1": [{"vehicle_id": 1, "provider_name": "Lime Atlanta", "type_name": "e-scooter", "zone_name": "GSU Piedmont North & Commons", "charge_percentage": 55}, {"vehicle_id": 4, "provider_name": "Bird GSU Fleet", "type_name": "e-scooter", "zone_name": "GSU Central Core (Gilmer & Hurt Park)", "charge_percentage": 70}, {"vehicle_id": 5, "provider_name": "Lime Atlanta", "type_name": "e-scooter", "zone_name": "GSU Central Core (Gilmer & Hurt Park)", "charge_percentage": 69}, {"vehicle_id": 7, "provider_name": "Bird GSU Fleet", "type_name": "e-scooter", "zone_name": "GSU Central Core (Gilmer & Hurt Park)", "charge_percentage": 69}, {"vehicle_id": 8, "provider_name": "Bird GSU Fleet", "type_name": "e-scooter", "zone_name": "GSU Piedmont North & Commons", "charge_percentage": 70}, {"vehicle_id": 10, "provider_name": "Bird GSU Fleet", "type_name": "e-bike", "zone_name": "GSU Student Center & Rec Hub", "charge_percentage": 58}], "live": {"fr2": {"before": {"vehicle_id": 4, "provider_name": "Bird GSU Fleet", "type_name": "e-scooter", "status": "available", "battery_id": 4, "charge": 70, "rack": "Gilmer St / Library North Rack"}, "row": {"trip_id": 37, "rider_id": 2, "vehicle_id": 4, "start_zone_id": 1, "start_time": "2026-11-30 23:33:00", "trip_status": "active"}, "after": {"vehicle_id": 4, "provider_name": "Bird GSU Fleet", "type_name": "e-scooter", "status": "in_use", "battery_id": 4, "charge": 70, "rack": "Gilmer St / Library North Rack"}, "sql": "INSERT INTO trip (rider_id, vehicle_id, start_parking_area_id, ..., trip_status)\nVALUES (2, 4, 1, ..., 'active');"}, "fr2_blocked": [{"label": "Second rider asks for the same vehicle 4", "rejected": true, "message": "Trip blocked (Rule 3/10): Vehicle 4 is currently in_use."}, {"label": "Rider 2 (already riding) asks for vehicle 5", "rejected": true, "message": "duplicate key value violates unique constraint \"idx_one_active_trip_per_rider\""}, {"label": "Rent vehicle 3, whose battery is at 14%", "rejected": true, "message": "Trip blocked (Rule 3): Battery 3 is serviceable at 14 percent (minimum 20% required)."}], "fr3": {"row": {"trip_id": 37, "end_parking_area_id": 2, "end_zone_id": 2, "end_time": "2026-11-30 23:44:00", "distance": 1.1, "end_battery_charge": 64, "trip_status": "completed", "duration_minutes": 11.0}, "after": {"vehicle_id": 4, "provider_name": "Bird GSU Fleet", "type_name": "e-scooter", "status": "available", "battery_id": 4, "charge": 64, "rack": "Student Center Courtland Plaza"}, "sql": "UPDATE trip SET end_parking_area_id = 2, end_time = start_time + '11 min',\n  distance = 1.10, end_battery_charge = 64, trip_status = 'completed'\nWHERE trip_id = 37;"}, "fr5_blocked": [{"label": "Bird technician 2 swaps a Lime vehicle's battery", "rejected": true, "message": "Battery swap blocked (Rule 10): Technician 2 belongs to a different provider."}, {"label": "Install Bird battery 6 into Lime vehicle 1", "rejected": true, "message": "Battery swap blocked (Rule 7): Replacement battery 6 must be serviceable and owned by provider 1."}], "fr5": {"before": {"vehicle_id": 1, "provider_name": "Lime Atlanta", "type_name": "e-scooter", "status": "available", "battery_id": 1, "charge": 55, "rack": "University Commons Piedmont Rack"}, "after": {"vehicle_id": 1, "provider_name": "Lime Atlanta", "type_name": "e-scooter", "status": "available", "battery_id": 5, "charge": 100, "rack": "University Commons Piedmont Rack"}, "sql": "INSERT INTO battery_swap (vehicle_id, removed_battery_id, installed_battery_id, technician_id)\nVALUES (1, 1, 5, 1);"}, "fr6": {"before": {"vehicle_id": 7, "provider_name": "Bird GSU Fleet", "type_name": "e-scooter", "status": "available", "battery_id": 9, "charge": 69, "rack": "Gilmer St / Library North Rack"}, "during": {"vehicle_id": 7, "provider_name": "Bird GSU Fleet", "type_name": "e-scooter", "status": "maintenance", "battery_id": 9, "charge": 69, "rack": "Gilmer St / Library North Rack"}, "blocked": {"label": "Rent vehicle 7 while its ticket is open", "rejected": true, "message": "Trip blocked (Rule 3/10): Vehicle 7 is currently maintenance."}, "after": {"vehicle_id": 7, "provider_name": "Bird GSU Fleet", "type_name": "e-scooter", "status": "available", "battery_id": 9, "charge": 69, "rack": "Gilmer St / Library North Rack"}, "ticket_id": 10, "sql": "INSERT INTO maintenance_ticket (vehicle_id, technician_id, issue_description, priority, status)\nVALUES (7, 2, 'Bell missing', 'medium', 'in_progress');\nUPDATE maintenance_ticket SET status = 'closed', completion_time = NOW(),\n  resolution_notes = 'Fitted new bell' WHERE ticket_id = 10;"}, "fr7": {"before": {"vehicle_id": 10, "provider_name": "Bird GSU Fleet", "type_name": "e-bike", "status": "available", "battery_id": 12, "charge": 58, "rack": "Student Center Courtland Plaza"}, "during": {"vehicle_id": 10, "provider_name": "Bird GSU Fleet", "type_name": "e-bike", "status": "relocating", "battery_id": 12, "charge": 58, "rack": "Student Center Courtland Plaza"}, "after": {"vehicle_id": 10, "provider_name": "Bird GSU Fleet", "type_name": "e-bike", "status": "available", "battery_id": 12, "charge": 58, "rack": "University Commons Piedmont Rack"}, "sql": "INSERT INTO relocation_task (vehicle_id, origin_area_id, destination_area_id, technician_id, status)\nVALUES (10, 2, 3, 4, 'in_progress');\nUPDATE relocation_task SET status = 'completed', completion_time = NOW() WHERE task_id = 6;"}}, "after_rollback": {"provider": 2, "vehicle_type": 2, "service_zone": 3, "parking_area": 3, "rider": 13, "technician": 4, "battery": 15, "vehicle": 10, "trip": 30, "battery_swap": 2, "maintenance_ticket": 8, "relocation_task": 4}, "after_rollback_vehicles": [{"vehicle_id": 1, "provider_name": "Lime Atlanta", "type_name": "e-scooter", "status": "available", "battery_id": 1, "charge": 55, "rack": "University Commons Piedmont Rack"}, {"vehicle_id": 4, "provider_name": "Bird GSU Fleet", "type_name": "e-scooter", "status": "available", "battery_id": 4, "charge": 70, "rack": "Gilmer St / Library North Rack"}, {"vehicle_id": 7, "provider_name": "Bird GSU Fleet", "type_name": "e-scooter", "status": "available", "battery_id": 9, "charge": 69, "rack": "Gilmer St / Library North Rack"}, {"vehicle_id": 10, "provider_name": "Bird GSU Fleet", "type_name": "e-bike", "status": "available", "battery_id": 12, "charge": 58, "rack": "Student Center Courtland Plaza"}], "tests": {"file": "pytest_after_fix_8c4a957.txt", "names": ["TestRentalEligibility::test_19_percent_rejected_20_percent_permitted", "TestRentalEligibility::test_missing_battery_blocks_rental", "TestRentalEligibility::test_unserviceable_battery_blocks_rental[charging]", "TestRentalEligibility::test_unserviceable_battery_blocks_rental[damaged]", "TestRentalEligibility::test_unserviceable_battery_blocks_rental[retired]", "TestRentalEligibility::test_unavailable_vehicle_blocks_rental[maintenance]", "TestRentalEligibility::test_unavailable_vehicle_blocks_rental[relocating]", "TestRentalEligibility::test_unavailable_vehicle_blocks_rental[retired]", "TestRentalEligibility::test_unavailable_vehicle_blocks_rental[in_use]", "TestOverlappingRentals::test_second_rider_cannot_take_vehicle_in_use", "TestOverlappingRentals::test_active_rider_cannot_start_second_trip", "TestOverlappingRentals::test_two_sessions_competing_for_one_vehicle", "TestTripCompletion::test_completion_updates_location_battery_and_status", "TestTripCompletion::test_completion_below_20_percent_sends_vehicle_to_maintenance", "TestTripCompletion::test_end_time_must_follow_start_time", "TestTripCompletion::test_distance_must_be_nonnegative", "TestTripCompletion::test_end_charge_must_be_0_to_100", "TestTripCompletion::test_completion_requires_designated_rack", "TestTripCompletion::test_start_zone_must_match_start_rack", "TestTripCompletion::test_start_zone_is_derived_from_rack_when_omitted", "TestTechnicianProvider::test_maintenance_assignment", "TestTechnicianProvider::test_relocation_assignment", "TestTechnicianProvider::test_battery_swap_assignment", "TestBatterySwap::test_valid_swap_installs_spare_and_restores_availability", "TestBatterySwap::test_removed_battery_must_be_the_installed_one", "TestBatterySwap::test_spare_already_installed_elsewhere_rejected", "TestBatterySwap::test_spare_from_other_provider_rejected", "TestBatterySwap::test_unserviceable_spare_rejected", "TestBatterySwap::test_same_battery_cannot_replace_itself", "TestMaintenanceAndRelocation::test_open_ticket_blocks_rental", "TestMaintenanceAndRelocation::test_vehicle_stays_unavailable_until_last_ticket_closes", "TestMaintenanceAndRelocation::test_closing_ticket_keeps_low_battery_vehicle_unavailable", "TestMaintenanceAndRelocation::test_in_progress_ticket_requires_technician", "TestMaintenanceAndRelocation::test_closed_ticket_requires_completion_time_and_notes", "TestMaintenanceAndRelocation::test_closing_ticket_does_not_release_active_rental", "TestMaintenanceAndRelocation::test_ticket_open_at_trip_end_holds_vehicle_for_maintenance", "TestMaintenanceAndRelocation::test_closing_ticket_does_not_release_retired_vehicle", "TestMaintenanceAndRelocation::test_relocation_completion_moves_vehicle", "TestMaintenanceAndRelocation::test_relocation_needs_different_racks", "TestMaintenanceAndRelocation::test_vehicle_on_trip_cannot_be_relocated", "TestMaintenanceAndRelocation::test_vehicle_being_relocated_cannot_be_rented"], "summary": "41 passed in 1.47s"}, "api": {"/reports/low-battery?threshold=25": [{"provider_name": "Lime Atlanta", "service_zone": "GSU Central Core (Gilmer & Hurt Park)", "vehicle_id": 3, "battery_id": 3, "charge_percentage": 14}], "/reports/trip-demand": [{"starting_zone": "GSU Piedmont North & Commons", "trip_date": "2026-11-20", "trip_hour": 8, "trip_count": 2, "avg_duration_minutes": 6.07}, {"starting_zone": "GSU Piedmont North & Commons", "trip_date": "2026-11-19", "trip_hour": 8, "trip_count": 2, "avg_duration_minutes": 9.83}, {"starting_zone": "GSU Piedmont North & Commons", "trip_date": "2026-11-18", "trip_hour": 8, "trip_count": 2, "avg_duration_minutes": 4.86}, {"starting_zone": "GSU Piedmont North & Commons", "trip_date": "2026-11-17", "trip_hour": 8, "trip_count": 2, "avg_duration_minutes": 7.6}, {"starting_zone": "GSU Piedmont North & Commons", "trip_date": "2026-11-16", "trip_hour": 8, "trip_count": 2, "avg_duration_minutes": 5.91}, {"starting_zone": "GSU Piedmont North & Commons", "trip_date": "2026-11-22", "trip_hour": 10, "trip_count": 1, "avg_duration_minutes": 6.08}, {"starting_zone": "GSU Central Core (Gilmer & Hurt Park)", "trip_date": "2026-11-22", "trip_hour": 16, "trip_count": 1, "avg_duration_minutes": 19.13}, {"starting_zone": "GSU Piedmont North & Commons", "trip_date": "2026-11-21", "trip_hour": 11, "trip_count": 1, "avg_duration_minutes": 4.13}, {"starting_zone": "GSU Student Center & Rec Hub", "trip_date": "2026-11-21", "trip_hour": 20, "trip_count": 1, "avg_duration_minutes": 9.28}, {"starting_zone": "GSU Student Center & Rec Hub", "trip_date": "2026-11-21", "trip_hour": 14, "trip_count": 1, "avg_duration_minutes": 3.37}, {"starting_zone": "GSU Central Core (Gilmer & Hurt Park)", "trip_date": "2026-11-20", "trip_hour": 12, "trip_count": 1, "avg_duration_minutes": 7.23}, {"starting_zone": "GSU Student Center & Rec Hub", "trip_date": "2026-11-20", "trip_hour": 15, "trip_count": 1, "avg_duration_minutes": 3.1}, {"starting_zone": "GSU Central Core (Gilmer & Hurt Park)", "trip_date": "2026-11-20", "trip_hour": 17, "trip_count": 1, "avg_duration_minutes": 15.55}, {"starting_zone": "GSU Central Core (Gilmer & Hurt Park)", "trip_date": "2026-11-19", "trip_hour": 12, "trip_count": 1, "avg_duration_minutes": 4.85}, {"starting_zone": "GSU Student Center & Rec Hub", "trip_date": "2026-11-19", "trip_hour": 15, "trip_count": 1, "avg_duration_minutes": 11.58}, {"starting_zone": "GSU Central Core (Gilmer & Hurt Park)", "trip_date": "2026-11-19", "trip_hour": 17, "trip_count": 1, "avg_duration_minutes": 6.3}, {"starting_zone": "GSU Student Center & Rec Hub", "trip_date": "2026-11-18", "trip_hour": 15, "trip_count": 1, "avg_duration_minutes": 4.48}, {"starting_zone": "GSU Central Core (Gilmer & Hurt Park)", "trip_date": "2026-11-18", "trip_hour": 12, "trip_count": 1, "avg_duration_minutes": 5.75}, {"starting_zone": "GSU Central Core (Gilmer & Hurt Park)", "trip_date": "2026-11-18", "trip_hour": 17, "trip_count": 1, "avg_duration_minutes": 5.3}, {"starting_zone": "GSU Central Core (Gilmer & Hurt Park)", "trip_date": "2026-11-17", "trip_hour": 12, "trip_count": 1, "avg_duration_minutes": 6.67}, {"starting_zone": "GSU Student Center & Rec Hub", "trip_date": "2026-11-17", "trip_hour": 15, "trip_count": 1, "avg_duration_minutes": 5.6}, {"starting_zone": "GSU Central Core (Gilmer & Hurt Park)", "trip_date": "2026-11-17", "trip_hour": 17, "trip_count": 1, "avg_duration_minutes": 12.62}, {"starting_zone": "GSU Student Center & Rec Hub", "trip_date": "2026-11-16", "trip_hour": 15, "trip_count": 1, "avg_duration_minutes": 5.15}, {"starting_zone": "GSU Central Core (Gilmer & Hurt Park)", "trip_date": "2026-11-16", "trip_hour": 12, "trip_count": 1, "avg_duration_minutes": 14.02}, {"starting_zone": "GSU Central Core (Gilmer & Hurt Park)", "trip_date": "2026-11-16", "trip_hour": 17, "trip_count": 1, "avg_duration_minutes": 3.93}], "/reports/provider-usage": [{"provider_name": "Bird GSU Fleet", "type_name": "e-scooter", "completed_trips": 11, "total_distance_km": 14.23, "avg_duration_minutes": 6.7}, {"provider_name": "Lime Atlanta", "type_name": "e-bike", "completed_trips": 8, "total_distance_km": 10.3, "avg_duration_minutes": 8.02}, {"provider_name": "Bird GSU Fleet", "type_name": "e-bike", "completed_trips": 6, "total_distance_km": 7.0, "avg_duration_minutes": 4.94}, {"provider_name": "Lime Atlanta", "type_name": "e-scooter", "completed_trips": 5, "total_distance_km": 8.65, "avg_duration_minutes": 11.03}], "/reports/maintenance-performance": {"summary": [{"provider_name": "Bird GSU Fleet", "priority": "critical", "unresolved_tickets": 1, "avg_open_age_hours": 197.55, "avg_resolution_hours": null}, {"provider_name": "Bird GSU Fleet", "priority": "high", "unresolved_tickets": 0, "avg_open_age_hours": null, "avg_resolution_hours": 4.63}, {"provider_name": "Lime Atlanta", "priority": "low", "unresolved_tickets": 1, "avg_open_age_hours": 195.55, "avg_resolution_hours": 14.88}, {"provider_name": "Lime Atlanta", "priority": "medium", "unresolved_tickets": 1, "avg_open_age_hours": 231.55, "avg_resolution_hours": 6.0}], "repeat_vehicles": [{"vehicle_id": 2, "provider_name": "Lime Atlanta", "total_tickets": 3}]}, "/reports/relocation-decisions": [{"zone_name": "GSU Student Center & Rec Hub", "departures": 7, "arrivals": 11, "net_flow": 4, "current_available_vehicles": 1}, {"zone_name": "GSU Piedmont North & Commons", "departures": 12, "arrivals": 8, "net_flow": -4, "current_available_vehicles": 2}, {"zone_name": "GSU Central Core (Gilmer & Hurt Park)", "departures": 11, "arrivals": 11, "net_flow": 0, "current_available_vehicles": 4}]}}</script><!--/DATA-->
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand">GSU Micromobility DB</div>
+    <nav class="nav" aria-label="Sections">
+      <a href="#walkthrough">Walkthrough</a>
+      <a href="#requirements">Requirements</a>
+      <a href="#verify">Verify</a>
+      <a href="#report">Report</a>
+    </nav>
+    <button class="icon-btn" id="theme" title="Toggle light/dark" aria-label="Toggle light or dark theme">◐</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>Atlanta E-Scooter &amp; E-Bike Operations</h1>
+    <p class="lead">A PostgreSQL database that tells Lime and Bird operators around Georgia State which vehicles can be rented, which need service, and where to move vehicles. Watch the numbered walkthrough, check every course requirement, verify the results against the running system, then open the report.</p>
+    <div class="stats" id="heroStats"></div>
+    <div class="cta">
+      <a class="btn primary" href="#walkthrough" id="heroPlay">▶ Play the walkthrough</a>
+      <a class="btn" href="#requirements">Check the requirements</a>
+      <a class="btn" href="#verify">Verify it live</a>
+      <a class="btn" href="#report">Read the report</a>
+    </div>
+  </section>
+
+  <section class="block" id="walkthrough">
+    <h2>Demo walkthrough</h2>
+    <p class="sub">A numbered, auto-playing tour that covers every final-project requirement in the order the course asks for the demo video (§9). Each chapter shows real results and a line to say when you record.</p>
+    <div class="note" id="provenance"></div>
+    <div class="player">
+      <div class="stage" role="region" aria-label="Walkthrough player">
+        <div class="stage-head">
+          <div class="chip-row" id="chips"></div>
+          <h3 id="chTitle" aria-live="polite"></h3>
+        </div>
+        <div class="screen" id="screen"></div>
+        <div class="say" id="say"></div>
+        <div class="segs" id="segs"></div>
+        <div class="controls">
+          <button class="btn" id="prev" aria-label="Previous chapter">⏮</button>
+          <button class="btn primary" id="play" aria-label="Play">▶ Play</button>
+          <button class="btn" id="next" aria-label="Next chapter">⏭</button>
+          <span class="time" id="time"></span>
+        </div>
+      </div>
+      <nav class="chapters" aria-label="Chapters"><ol id="chList"></ol></nav>
+    </div>
+    <p class="muted small" style="margin-top:8px">Keys: <code>space</code> play/pause · <code>←</code> <code>→</code> previous/next chapter.</p>
+  </section>
+
+  <section class="block" id="requirements">
+    <h2>Requirements</h2>
+    <p class="sub">Two lists: what the course requires of the final project, and the eleven functional requirements our system implements. Statuses are honest: <span class="pill good">✓ Done</span> <span class="pill warn">◐ Partly done</span> <span class="pill muted">○ To do</span></p>
+    <div class="tabs" role="tablist">
+      <button class="on" data-tab="course" role="tab">Course requirements</button>
+      <button data-tab="fr" role="tab">Our FR1–FR11</button>
+    </div>
+    <div id="tab-course">
+      <div class="filters" id="reqFilters"></div>
+      <div id="reqList"></div>
+    </div>
+    <div id="tab-fr" hidden>
+      <div id="frList"></div>
+    </div>
+  </section>
+
+  <section class="block" id="verify">
+    <h2>Verify it live</h2>
+    <p class="sub">Calls your running API and compares each answer with the values captured for the walkthrough. Read-only, apart from one rental attempt that the database must reject, so your data is never changed.</p>
+    <div class="verify-bar">
+      <input id="apiBase" value="http://127.0.0.1:8000" aria-label="API address">
+      <button class="btn primary" id="runChecks">Run all checks</button>
+    </div>
+    <div class="card" style="padding:0" id="checks"></div>
+    <details class="small muted" style="margin-top:10px">
+      <summary>API not running? Start it</summary>
+      <pre class="sql">cd urban-micromobility-db
+docker compose up -d
+cd backend &amp;&amp; source .venv/bin/activate
+python -m uvicorn app.main:app --reload --reload-dir app</pre>
+    </details>
+  </section>
+
+  <section class="block" id="report">
+    <h2>The report</h2>
+    <p class="sub">The final report draft has nine sections. Open the shared doc to read, edit and comment, or use the copies in this repository.</p>
+    <div class="cta" style="margin:0 0 16px">
+      <a class="btn primary" href="https://claude.ai/artifact/1v5JmKh94yZKd8t7M8C6zM" target="_blank" rel="noopener">Open the shared report ↗</a>
+      <a class="btn" href="final_report_draft.md">final_report_draft.md</a>
+      <a class="btn" href="data_dictionary.md">data_dictionary.md</a>
+      <a class="btn" href="madhvi_work_log.md">Work log &amp; presentation Q&amp;A</a>
+    </div>
+    <div class="report-grid" id="reportGrid"></div>
+  </section>
+
+  <footer id="foot"></footer>
+</main>
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script>
+(() => {
+'use strict';
+const E = JSON.parse(document.getElementById('evidence').textContent);
+const A = E.api;
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = (n, d = 2) => Number(n).toFixed(d);
+
+/* ---------- theme ---------- */
+try { const t = localStorage.getItem('gsu-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+$('#theme').onclick = () => {
+  const dark = document.documentElement.dataset.theme
+    ? document.documentElement.dataset.theme === 'dark'
+    : matchMedia('(prefers-color-scheme: dark)').matches;
+  const next = dark ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem('gsu-theme', next); } catch (e) {}
+};
+
+/* ---------- tooltip ---------- */
+const tip = $('#tip');
+document.addEventListener('pointermove', e => {
+  const t = e.target.closest('[data-tip]');
+  if (!t) { tip.style.opacity = 0; return; }
+  tip.innerHTML = t.dataset.tip;
+  tip.style.opacity = 1;
+  const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8);
+  tip.style.left = x + 'px'; tip.style.top = (e.clientY + 14) + 'px';
+});
+
+/* ---------- building blocks ---------- */
+const STATUS = {
+  available: ['good', '✓', 'available'], in_use: ['info', '●', 'in use'], maintenance: ['warn', '⚠', 'maintenance'],
+  relocating: ['info', '↔', 'relocating'], retired: ['muted', '–', 'retired'], closed: ['good', '✓', 'closed'],
+  open: ['warn', '⚠', 'open'], in_progress: ['info', '●', 'in progress'], completed: ['good', '✓', 'completed'],
+  active: ['info', '●', 'active']
+};
+const pill = s => { const [c, i, l] = STATUS[s] || ['muted', '', s]; return `<span class="pill ${c}">${i} ${esc(l)}</span>`; };
+function table(rows, cols) {
+  if (!rows.length) return '<p class="muted">No rows.</p>';
+  cols = cols || Object.keys(rows[0]).map(k => [k, k]);
+  const isNum = k => rows.every(r => r[k] === null || typeof r[k] === 'number');
+  return `<div class="tbl-wrap"><table><thead><tr>${cols.map(([k, l]) => `<th class="${isNum(k) ? 'num' : ''}">${esc(l)}</th>`).join('')}</tr></thead><tbody>${
+    rows.map(r => `<tr>${cols.map(([k]) => {
+      const v = r[k];
+      if (STATUS[v] && /status/.test(k)) return `<td>${pill(v)}</td>`;
+      return `<td class="${isNum(k) ? 'num' : ''}">${v === null ? '<span class="muted">—</span>' : esc(v)}</td>`;
+    }).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+const sql = s => `<pre class="sql">${esc(s)}</pre>`;
+function veh(v, label, prev) {
+  const diff = k => prev && prev[k] !== v[k] ? ' changed' : '';
+  return `<div class="veh">
+    <div class="t">${esc(label)}</div>
+    <div class="name">Vehicle ${v.vehicle_id} · ${esc(v.provider_name.split(' ')[0])} ${esc(v.type_name)}</div>
+    <div class="row"><span>Status</span>${pill(v.status)}</div>
+    <div class="row"><span>Battery #${v.battery_id}</span><b class="${diff('charge') ? 'mono' : ''}">${v.charge}%</b></div>
+    <div class="batt ${v.charge < 20 ? 'low' : ''}"><i style="width:${v.charge}%"></i></div>
+    <div class="row"><span>At</span><span style="text-align:right">${esc(v.rack.replace(' Rack', ''))}</span></div>
+  </div>`;
+}
+const flow = items => `<div class="flow">${items.map((h, i) => (i ? '<span class="arrow" aria-hidden="true">→</span>' : '') + h).join('')}</div>`;
+const rejects = list => list.map(a => `<div class="rej"><span class="x">✕</span><div><div>${esc(a.label)} → <b>rejected</b></div><div class="msg">${esc(a.message)}</div></div></div>`).join('');
+const okline = t => `<div class="ok"><span class="x">✓</span><div>${t}</div></div>`;
+function hbars(items, { unit = '', digits = 0 } = {}) {
+  const max = Math.max(...items.map(i => i.value));
+  return `<div class="hbar">${items.map(i => {
+    const w = (i.value / max) * 78;
+    return `<div class="lab" title="${esc(i.label)}">${esc(i.label)}</div><div class="track">
+      <div class="bar" style="width:${w}%" data-tip="${esc(i.tip || i.label + ': ' + fmt(i.value, digits) + unit)}"></div>
+      <span class="val" style="left:calc(${w}% + 6px)">${fmt(i.value, digits)}${unit}</span></div>`;
+  }).join('')}</div>`;
+}
+
+/* ---------- derived numbers ---------- */
+const C = E.counts;
+const totalRows = Object.values(C).reduce((a, b) => a + b, 0);
+const demand = A['/reports/trip-demand'];
+const usage = A['/reports/provider-usage'];
+const maint = A['/reports/maintenance-performance'];
+const reloc = A['/reports/relocation-decisions'];
+const lowbat = A['/reports/low-battery?threshold=25'];
+const L = E.live;
+const testGroups = {};
+E.tests.names.forEach(n => { const g = n.split('::')[0].replace(/^Test/, '').replace(/([a-z])([A-Z])/g, '$1 $2'); testGroups[g] = (testGroups[g] || 0) + 1; });
+const monday8 = demand.find(r => r.starting_zone.includes('Commons') && r.trip_date === '2026-11-16' && r.trip_hour === 8);
+
+$('#heroStats').innerHTML = [
+  [12, 'tables (course minimum 10)'], [E.fk_count, 'foreign keys (minimum 9 relationships)'],
+  [C.trip, 'trips in a simulated week'], [11, 'functional requirements'],
+  [E.tests.summary.split(' ')[0] + '/' + E.tests.names.length, 'rule tests passing'], [5, 'triggers enforcing the rules']
+].map(([b, s]) => `<div class="stat"><b>${b}</b><span>${s}</span></div>`).join('');
+
+$('#provenance').innerHTML = `<span aria-hidden="true">ⓘ</span><div>Every number and message here is real. The data was read from the database, and FR2, FR3, FR5, FR6 and FR7 were executed for real inside a transaction that was then rolled back, so the demo data was not changed. Captured ${esc(E.captured_at)} at commit <code>${esc(E.commit)}</code>, PostgreSQL ${esc(E.server)}. This tour is a rehearsal script, <b>not</b> the graded video: the course video must show your face and the live app (§9).</div>`;
+
+/* ---------- chapters ---------- */
+const CH = [
+ { g: 'Introduction', t: 'What we built', req: '§8 Introduction', sec: 9, html: () => `
+   <p style="font-size:16px;margin-top:0">Shared e-scooters and e-bikes around Georgia State University. Operators need to know three things:</p>
+   <div class="grid3">
+     <div class="card"><div class="k">Question 1</div><h4>Which vehicles can be rented right now?</h4><div class="muted small">FR1–FR3: search, start and complete trips</div></div>
+     <div class="card"><div class="k">Question 2</div><h4>Which vehicles need service?</h4><div class="muted small">FR4–FR6, FR10: batteries and repairs</div></div>
+     <div class="card"><div class="k">Question 3</div><h4>Where should vehicles be moved?</h4><div class="muted small">FR7, FR8, FR11: relocation and demand</div></div>
+   </div>
+   <h5>System</h5>
+   <div class="grid3">
+     <div class="card"><div class="k">Database</div>PostgreSQL ${esc(E.server)} in Docker, with 5 triggers enforcing the business rules</div>
+     <div class="card"><div class="k">Backend</div>Python FastAPI with 17 routes; a failed operation rolls back completely</div>
+     <div class="card"><div class="k">GUI</div>A browser page at <code>127.0.0.1:8000</code>, plus API docs at <code>/docs</code></div>
+   </div>`,
+   say: 'Our database helps Lime and Bird operators near GSU decide which vehicles can be rented, which need service, and where to move them.' },
+
+ { g: 'Introduction', t: 'The database, tables and sample data', req: '§9 Show the database, tables and sample data first', sec: 12, html: () => `
+   <div class="chart"><div class="title">${totalRows} rows across 12 tables</div><div class="cap">Row count per table after loading the seed</div>
+   ${hbars(Object.entries(C).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ label: k, value: v, tip: `${k}: ${v} rows` })))}</div>
+   <h5>Sample: vehicle</h5>
+   ${table(E.samples.vehicle, [['vehicle_id','id'],['provider_name','provider'],['type_name','type'],['operational_status','status'],['installed_battery_id','battery'],['charge_percentage','charge %']])}`,
+   say: 'Start the video in pgAdmin or psql: show the 12 tables, then a few rows from vehicle and trip.' },
+
+ { g: 'Design', t: 'Scope: 12 entities, ' + E.fk_count + ' foreign keys', req: '§3 ≥ 10 entities, ≥ 9 relationships', sec: 10, html: () => `
+   <div class="groups">
+     <div class="g"><div>Reference data</div><div class="boxes">
+       <div class="box"><b>provider</b>Lime, Bird</div><div class="box"><b>vehicle_type</b>scooter, e-bike</div>
+       <div class="box"><b>service_zone</b>3 campus zones</div><div class="box"><b>parking_area</b>→ service_zone</div></div></div>
+     <div class="g"><div>Assets and people</div><div class="boxes">
+       <div class="box"><b>vehicle</b>→ provider, type, battery (0..1)</div><div class="box"><b>battery</b>→ provider</div>
+       <div class="box"><b>rider</b>synthetic customers</div><div class="box"><b>technician</b>→ provider</div></div></div>
+     <div class="g"><div>Events (history is kept)</div><div class="boxes">
+       <div class="box hl"><b>trip</b>→ rider, vehicle, 2 racks<br><span class="warnline">⚠ → 2 zones (see 3NF)</span></div>
+       <div class="box"><b>battery_swap</b>→ vehicle, technician, battery ×2</div>
+       <div class="box"><b>maintenance_ticket</b>→ vehicle, technician</div>
+       <div class="box"><b>relocation_task</b>→ vehicle, 2 racks, technician</div></div></div>
+   </div>
+   <p class="muted small">Arrows are foreign keys: ${E.fk_count} in total, counted from the live catalog.</p>`,
+   say: 'We have 12 entity types and 22 foreign-key relationships, well above the course minimums of 10 and 9.' },
+
+ { g: 'Design', t: 'ER to relational mapping', req: '§10 Relational model', sec: 10, html: () => `
+   <div class="grid2">
+     <div class="card"><div class="k">One-to-many</div><h4>Foreign key on the "many" side</h4><div class="muted small">A provider owns many vehicles, batteries and technicians. A zone contains many racks.</div></div>
+     <div class="card"><div class="k">Many-to-many</div><h4>trip resolves rider ↔ vehicle</h4><div class="muted small">Each rental keeps its own time, racks, distance and end charge.</div></div>
+     <div class="card"><div class="k">Optional one-to-one</div><h4>vehicle.installed_battery_id</h4><div class="muted small">Nullable and UNIQUE: at most one battery per vehicle, and one vehicle per battery.</div></div>
+     <div class="card"><div class="k">Roles</div><h4>battery_swap names two batteries</h4><div class="muted small">Both <code>removed_battery_id</code> and <code>installed_battery_id</code> → battery.</div></div>
+   </div>
+   <p class="muted small">No weak entities, multivalued attributes or subclass tables: scooters and e-bikes share one <code>vehicle</code> table, told apart by a type lookup.</p>`,
+   say: 'Mention the two nontrivial mappings: trip resolves the many-to-many, and the UNIQUE battery key makes a one-to-one.' },
+
+ { g: 'Design', t: 'Normalization: 3NF, with one honest exception', req: '§10 3NF for every relation', sec: 12, html: () => `
+   <div class="grid2">
+     <div class="card"><div class="k">11 relations</div><h4>Only keys determine other attributes</h4><div class="muted small">Single-column keys mean no partial dependencies (2NF), and no non-key attribute determines another (3NF). Natural keys are UNIQUE: provider_name, type_name, zone_name, email_address.</div></div>
+     <div class="card" style="border-color:var(--warn)"><div class="k">trip</div><h4>start_parking_area_id → start_zone_id</h4><div class="muted small">A rack lies in exactly one zone, so storing the zone in <code>trip</code> is a transitive dependency.</div></div>
+   </div>
+   <h5>What we did about it</h5>
+   ${okline('A test proved the risk: the original database accepted a trip whose zone did not match its rack.')}
+   ${okline('The trip-start trigger now derives the zone and rejects a mismatch. Test <code>test_start_zone_must_match_start_rack</code> passes.')}
+   <p class="muted small">Full fix (future work): drop both zone columns and join <code>parking_area</code> in the reports.</p>`,
+   say: 'Be upfront: trip stores a zone that its rack already determines. We found it, guarded it with a trigger, and list the proper fix as future work.' },
+
+ { g: 'Design', t: 'Where the data comes from', req: '§8 Data sources · §3 synthetic data explained', sec: 11, html: () => `
+   <div class="pipeline">
+     <div class="step"><span class="muted small">1 · Public source</span><b>Chicago 2020</b><span class="small muted">E-Scooter Trips, Lime and Bird rows</span></div>
+     <div class="step"><span class="muted small">2 · Fixed filter</span><b>113 rows</b><span class="small muted">300–2,500 m, 2–30 min, 3.6–24 km/h</span></div>
+     <div class="step"><span class="muted small">3 · Used</span><b>30 trips</b><span class="small muted">distance and duration from the same row</span></div>
+     <div class="step"><span class="muted small">4 · Simulated week</span><b>Nov 16–22</b><span class="small muted">riders, racks, times, tickets</span></div>
+     <div class="step"><span class="muted small">5 · Loaded</span><b>via triggers</b><span class="small muted">each trip inserted active, then completed</span></div>
+   </div>
+   <h5>Assumptions we state</h5>
+   <ul class="small muted" style="margin-top:0">
+     <li>Chicago 2020 has no e-bikes, so e-bike trips reuse scooter measurements.</li>
+     <li>Battery drain is 5%/km for scooters and 3.5%/km for e-bikes.</li>
+     <li>All people are fictional (<code>example.edu</code>), and regenerating the data produces an identical file.</li>
+   </ul>`,
+   say: 'Real trip lengths and durations come from Chicago\'s public data; everything campus-specific is simulated and documented in data/README.md.' },
+
+ { g: 'Functional requirements', t: 'FR1 · Search rentable vehicles', req: 'FR1', sec: 10, html: () => `
+   <p class="muted" style="margin-top:0">Available, with a serviceable battery at 20% or more, shown with its zone and charge.</p>
+   ${table(E.fr1, [['vehicle_id','vehicle'],['provider_name','provider'],['type_name','type'],['zone_name','zone'],['charge_percentage','charge %']])}
+   <p class="small muted">${E.fr1.length} rentable. Vehicle 3 is marked available but holds a 14% battery, so FR1 correctly leaves it out.</p>`,
+   say: 'In the GUI, filter by provider or zone. Point out that the 14% scooter does not appear.' },
+
+ { g: 'Functional requirements', t: 'FR2 · Start a trip, and block the unsafe ones', req: 'FR2', sec: 13, html: () => `
+   ${sql(L.fr2.sql)}
+   ${flow([veh(L.fr2.before, 'Before'), veh(L.fr2.after, 'After INSERT', L.fr2.before)])}
+   <h5>Rules the database enforced</h5>${rejects(L.fr2_blocked)}`,
+   say: 'Start a trip, show the vehicle switch to in use, then try three unsafe rentals and read out the database\'s error messages.' },
+
+ { g: 'Functional requirements', t: 'FR3 · Complete a trip', req: 'FR3', sec: 10, html: () => `
+   ${sql(L.fr3.sql)}
+   ${flow([veh(L.fr2.after, 'During the ride'), veh(L.fr3.after, 'After completion', L.fr2.after)])}
+   <h5>Trip row</h5>${table([L.fr3.row], [['trip_id','trip'],['end_parking_area_id','end rack'],['end_zone_id','end zone (derived)'],['distance','km'],['end_battery_charge','end %'],['duration_minutes','minutes'],['trip_status','status']])}`,
+   say: 'Completing the trip moves the scooter to the Student Center, records its 64% battery and makes it available again, all from one trigger.' },
+
+ { g: 'Functional requirements', t: 'FR4 · Low-battery vehicles', req: 'FR4', sec: 8, html: () => `
+   <p class="muted" style="margin-top:0">Threshold 25%, lowest first, with provider and zone.</p>
+   ${table(lowbat, [['vehicle_id','vehicle'],['battery_id','battery'],['charge_percentage','charge %'],['provider_name','provider'],['service_zone','zone']])}`,
+   say: 'Set the threshold and show the vehicles that need a swap or a charge.' },
+
+ { g: 'Functional requirements', t: 'FR5 · Battery swap', req: 'FR5', sec: 12, html: () => `
+   <h5>Invalid swaps are rejected first</h5>${rejects(L.fr5_blocked)}
+   ${sql(L.fr5.sql)}
+   ${flow([veh(L.fr5.before, 'Before'), veh(L.fr5.after, 'After swap', L.fr5.before)])}`,
+   say: 'Show a wrong-provider technician and a wrong-provider battery being refused, then a valid swap to the 100% spare.' },
+
+ { g: 'Functional requirements', t: 'FR6 · Maintenance ticket lifecycle', req: 'FR6', sec: 12, html: () => `
+   ${sql(L.fr6.sql)}
+   ${flow([veh(L.fr6.before, 'Before'), veh(L.fr6.during, 'Ticket in progress', L.fr6.before), veh(L.fr6.after, 'Ticket closed', L.fr6.during)])}
+   <h5>While the ticket is open</h5>${rejects([L.fr6.blocked])}`,
+   say: 'Open a ticket and the vehicle leaves service; renting it fails. Close the ticket and it becomes available again.' },
+
+ { g: 'Functional requirements', t: 'FR7 · Relocate a vehicle', req: 'FR7', sec: 10, html: () => `
+   ${sql(L.fr7.sql)}
+   ${flow([veh(L.fr7.before, 'Before'), veh(L.fr7.during, 'Relocating', L.fr7.before), veh(L.fr7.after, 'Completed', L.fr7.during)])}`,
+   say: 'Move an e-bike from the Student Center to University Commons. Its status and location update automatically.' },
+
+ { g: 'Functional requirements', t: 'FR8 · Trip demand by zone, date and hour', req: 'FR8', sec: 12, html: () => {
+   const byHour = {}; demand.forEach(r => { byHour[r.trip_hour] = (byHour[r.trip_hour] || 0) + r.trip_count; });
+   const hrs = Object.keys(byHour).map(Number).sort((a, b) => a - b); const mx = Math.max(...Object.values(byHour));
+   return `<div class="chart"><div class="title">8 a.m. is the busiest departure hour</div><div class="cap">Completed trips by departure hour, all zones, 16–22 Nov 2026</div>
+   <div class="cols">${hrs.map(h => `<div class="c"><span>${byHour[h]}</span><i style="height:${byHour[h] / mx * 140}px" data-tip="${h}:00–${h}:59 · ${byHour[h]} trips"></i></div>`).join('')}</div>
+   <div class="xlabels">${hrs.map(h => `<span>${h}h</span>`).join('')}</div></div>
+   ${monday8 ? okline(`Hand check: University Commons, Mon 16 Nov, 8 a.m. had <b>${monday8.trip_count}</b> trips of 393 s and 316 s, a mean of 5.91 min. The report says <b>${monday8.avg_duration_minutes}</b>.`) : ''}`; },
+   say: 'The report groups trips by zone, date and hour. The morning peak from student housing stands out, and I checked one group by hand.' },
+
+ { g: 'Functional requirements', t: 'FR9 · Usage by provider and vehicle type', req: 'FR9', sec: 10, html: () => `
+   <div class="chart"><div class="title">Bird scooters carried the most trips</div><div class="cap">Completed trips by provider and type, with total km and average minutes on hover</div>
+   ${hbars(usage.map(u => ({ label: `${u.provider_name.split(' ')[0]} ${u.type_name}`, value: u.completed_trips,
+       tip: `${esc(u.provider_name)} ${esc(u.type_name)}<br>${u.completed_trips} trips · ${fmt(u.total_distance_km)} km · ${fmt(u.avg_duration_minutes)} min avg` })), { unit: ' trips' })}</div>
+   ${table(usage, [['provider_name','provider'],['type_name','type'],['completed_trips','trips'],['total_distance_km','km'],['avg_duration_minutes','avg min']])}`,
+   say: 'Compare providers and vehicle types: trips, kilometres and average ride time.' },
+
+ { g: 'Functional requirements', t: 'FR10 · Maintenance performance', req: 'FR10', sec: 11, html: () => `
+   ${table(maint.summary, [['provider_name','provider'],['priority','priority'],['unresolved_tickets','unresolved'],['avg_open_age_hours','open age h'],['avg_resolution_hours','avg repair h']])}
+   <p class="small muted">Open ages are measured to the moment of capture (${esc(E.captured_at)}).</p>
+   <h5>Repeat vehicles</h5>${table(maint.repeat_vehicles, [['vehicle_id','vehicle'],['provider_name','provider'],['total_tickets','tickets']])}
+   ${okline('Hand check: Lime low-priority average = (4.00 + 25.75) / 2 = 14.88 h.')}`,
+   say: 'Unresolved tickets by priority, how long they have been open, the average repair time, and vehicle 2 with three tickets.' },
+
+ { g: 'Functional requirements', t: 'FR11 · Where to move vehicles', req: 'FR11', sec: 12, html: () => {
+   const mx = Math.max(...reloc.map(r => Math.abs(r.net_flow))) || 1;
+   return `<div class="chart"><div class="title">University Commons loses vehicles; the Student Center gains them</div><div class="cap">Net flow per zone = arrivals − departures, 16–22 Nov 2026</div>
+   <div class="div">${reloc.map(r => { const w = Math.abs(r.net_flow) / mx * 40; const pos = r.net_flow >= 0;
+     return `<div class="lab">${esc(r.zone_name.replace('GSU ', ''))}</div><div class="track"><div class="mid"></div>
+       ${r.net_flow ? `<div class="bar ${pos ? 'pos' : 'neg'}" style="width:${w}%" data-tip="${esc(r.zone_name)}<br>${r.arrivals} arrivals − ${r.departures} departures = ${r.net_flow > 0 ? '+' : ''}${r.net_flow}"></div>` : ''}
+       <span class="val" style="${pos ? `left:calc(50% + ${w}% + 6px)` : `right:calc(50% + ${w}% + 6px)`}">${r.net_flow > 0 ? "+" + r.net_flow : String(r.net_flow).replace("-", "−")}</span></div>`; }).join('')}</div>
+   <div class="legend"><span><i style="background:var(--div-pos)"></i>Gaining vehicles</span><span><i style="background:var(--div-neg)"></i>Losing vehicles</span></div></div>
+   ${table(reloc, [['zone_name','zone'],['departures','departures'],['arrivals','arrivals'],['net_flow','net'],['current_available_vehicles','available now']])}
+   <p class="small muted">Decision: move vehicles from the Student Center back to University Commons before the morning peak. Note that Central Core's "available" count includes the 14% vehicle (an open team decision).</p>`; },
+   say: 'This is the decision report: Commons drains every morning, so operators should rebalance from the Student Center.' },
+
+ { g: 'Quality', t: 'The database refuses unsafe operations', req: '§4.2 Every FR tested · rejected transaction', sec: 11, html: () => `
+   ${rejects([...L.fr2_blocked, ...L.fr5_blocked, L.fr6.blocked])}
+   ${okline(`After all of the above, the transaction was rolled back: table counts match before and after (${Object.keys(E.after_rollback).length} tables checked).`)}
+   <p class="small muted">Two people renting the same scooter at the same moment: the trigger locks the vehicle row, so the second session waits and is then rejected. This is tested with two real connections.</p>`,
+   say: 'Show one rejected transaction live and how you verified that nothing partial was saved.' },
+
+ { g: 'Quality', t: `Testing: ${E.tests.summary.split(' ')[0]} of ${E.tests.names.length} tests pass`, req: '§10 Testing summary', sec: 12, html: () => `
+   <div class="chart"><div class="title">Tests by area</div><div class="cap">From <code>${esc(E.tests.file)}</code></div>
+   ${hbars(Object.entries(testGroups).map(([k, v]) => ({ label: k, value: v, tip: `${k}: ${v} tests passed` })), { unit: '' })}</div>
+   <h5>Bugs the tests and checks found, now fixed</h5>
+   ${table([
+     { f: 'Test', p: 'Closing a ticket freed a vehicle that was mid-ride' },
+     { f: 'Test', p: 'Closing a ticket revived a retired vehicle' },
+     { f: 'Test', p: 'A trip could store a zone that did not contain its rack' },
+     { f: 'Report check', p: 'Database clock in UTC made ticket ages 5 hours too high' }], [['f','found by'],['p','problem']])}
+   <p class="small muted">First run: 36 passed, 3 failed. After the fixes: 41 of 41 pass.</p>`,
+   say: 'Tests found three real trigger bugs; we fixed them and re-ran the suite to 41 out of 41.' },
+
+ { g: 'Quality', t: 'Performance', req: '§10 Implementation summary', sec: 9, html: () => `
+   <div class="chart"><div class="title">Every report runs in about 0.1 ms or less</div><div class="cap">Median of 5 runs of EXPLAIN (ANALYZE, BUFFERS), from docs/evidence/benchmark_e2091c3.md</div>
+   ${hbars([['FR11 relocation',0.107],['FR9 usage',0.077],['FR8 demand',0.060],['FR10 summary',0.044],['FR10 repeats',0.038]].map(([l, v]) => ({ label: l, value: v })), { unit: ' ms', digits: 3 })}</div>
+   <p class="small muted">All plans use sequential scans: with 30 trips each table fits in one page, so PostgreSQL skips the indexes. We claim no index speed-up.</p>`,
+   say: 'Reports are effectively instant at this size; we read the plans and do not claim index speed-ups we did not measure.' },
+
+ { g: 'AI use', t: 'AI-assisted development', req: '§9 Tools, one benefit, one verification step', sec: 12, html: () => `
+   <div class="grid2">
+     <div class="card"><div class="k">Tools</div><h4>Gemini · ChatGPT · Claude Code</h4><div class="muted small">ER diagram drafts; data-source planning; seed generator, tests, fixes and documentation. <i>Add Decordre's tools.</i></div></div>
+     <div class="card"><div class="k">One benefit</div><h4>AI-written tests found 3 trigger bugs</h4><div class="muted small">Each one is now fixed and covered by a test.</div></div>
+     <div class="card"><div class="k">One verification step</div><h4>Every number checked against the database</h4><div class="muted small">Report values recomputed by hand; the suite re-run after each fix.</div></div>
+     <div class="card" style="border-color:var(--crit)"><div class="k">One time AI was wrong</div><h4>Wrong values written from memory</h4><div class="muted small">Three data-dictionary examples and a foreign-key count (21, really 22) were wrong until queried.</div></div>
+   </div>`,
+   say: 'Name the tools, one benefit, one verification step, and one example where AI was wrong and you caught it.' },
+
+ { g: 'Wrap-up', t: 'What is left before 3 December', req: '§12 Submission checklist', sec: 10, html: () => {
+   const todo = REQS.filter(r => r.s !== 'done');
+   return `<p class="muted" style="margin-top:0">${REQS.length - todo.length} of ${REQS.length} course requirements are done. Remaining:</p>
+   <div class="req-list">${todo.map(r => `<div class="card small" style="display:flex;gap:10px;justify-content:space-between;align-items:center"><span><b>R${r.n}</b> · ${esc(r.w)}</span>${statusPill(r.s)}</div>`).join('')}</div>`; },
+   say: 'Close by thanking the class; in the real video, end with the GUI still running.' }
+];
+
+/* ---------- course requirements ---------- */
+const REQS = [
+ { grp: 'Scope (§3)', w: 'At least 10 entity types', h: '12 tables in three groups', s: 'done', ch: 2 },
+ { grp: 'Scope (§3)', w: 'At least 9 meaningful relationships', h: `${E.fk_count} foreign keys, counted from the catalog`, s: 'done', ch: 2 },
+ { grp: 'Scope (§3)', w: 'Nontrivial constraints and useful queries', h: '5 triggers, partial unique indexes, 4 analytical reports', s: 'done', ch: 17 },
+ { grp: 'Scope (§3)', w: 'Synthetic data is realistic and explained', h: 'Chicago 2020 measurements; data/README.md documents every assumption', s: 'done', ch: 5 },
+ { grp: 'Design (Phases 1–5)', w: 'At least 10 functional requirements, including analytics', h: 'FR1–FR11, of which FR8–FR11 are reports', s: 'done', ch: 6 },
+ { grp: 'Design (Phases 1–5)', w: 'Final ER diagram with min–max participation', h: 'In the design report; the final version must be attached and checked against the SQL (Decordre)', s: 'partial', ch: 2 },
+ { grp: 'Design (Phases 1–5)', w: 'ER-to-relational mapping explained', h: 'Report §3: 1:N, M:N (trip), optional 1:1 (battery), roles (swap)', s: 'done', ch: 3 },
+ { grp: 'Design (Phases 1–5)', w: '3NF justified for every relation, with FDs', h: 'Done for 11 relations; trip zone dependency guarded by a trigger, full fix is future work', s: 'partial', ch: 4 },
+ { grp: 'Design (Phases 1–5)', w: 'Data dictionary for every table', h: 'docs/data_dictionary.md, generated from the live schema', s: 'done', ch: 1 },
+ { grp: 'Implementation (§7)', w: 'create.sql runs on a clean database', h: 'db/01_schema.sql + 02_triggers.sql load cleanly; still to be packaged as SQL/create.sql', s: 'partial', ch: 1 },
+ { grp: 'Implementation (§7)', w: 'insert.sql loads enough data to test every FR', h: 'db/seeds/03_seed_data.sql; still to be packaged as SQL/insert.sql', s: 'partial', ch: 1 },
+ { grp: 'Implementation (§7)', w: 'queries.sql with every FR labelled', h: 'db/queries.sql has FR1–FR11 comments; package as SQL/queries.sql', s: 'partial', ch: 13 },
+ { grp: 'Implementation (§7)', w: 'Primary, foreign, unique, check and index constraints', h: 'All present; listed in the data dictionary', s: 'done', ch: 2 },
+ { grp: 'Implementation (§7)', w: 'GUI connects and supports access and modification', h: 'FastAPI + browser page; every FR has a route', s: 'done', ch: 0 },
+ { grp: 'Implementation (§7)', w: 'README with versions, setup and run steps', h: 'Repository README is incomplete; must be finished and tested from a fresh clone', s: 'todo', ch: null },
+ { grp: 'Implementation (§7)', w: 'ai_debug_notes.md', h: 'Not written yet; the work log has the material', s: 'todo', ch: null },
+ { grp: 'Implementation (§7)', w: 'No private credentials submitted', h: '.env is git-ignored; check the final archive', s: 'partial', ch: null },
+ { grp: 'Verification (§4.2)', w: 'Every FR tested with meaningful data and evidence', h: '41 automated tests plus real executions captured in this page', s: 'done', ch: 18 },
+ { grp: 'Demo video (§9)', w: 'Under 10 minutes with the presenter\'s face visible', h: 'Not recorded yet; use this walkthrough as the script', s: 'todo', ch: null },
+ { grp: 'Demo video (§9)', w: 'Show the database, tables and sample data first', h: 'Script ready (chapter 2)', s: 'partial', ch: 1 },
+ { grp: 'Demo video (§9)', w: 'Demonstrate all functional requirements and their database effects', h: 'Script ready (chapters 7–17)', s: 'partial', ch: 6 },
+ { grp: 'Demo video (§9)', w: 'Mention AI: tools, one benefit, one verification step', h: 'Script ready (chapter 21)', s: 'partial', ch: 20 },
+ { grp: 'Final report (§10–11)', w: 'Final report with all required sections', h: 'Draft complete (9 sections); team review pending', s: 'partial', ch: null },
+ { grp: 'Final report (§10–11)', w: 'Answers to the 10 AI reflection questions', h: '7 drafted; questions 1, 2 and 7 need both partners\' input', s: 'partial', ch: 20 },
+ { grp: 'Final report (§10–11)', w: 'AI usage log appendix', h: 'Madhvi\'s entries done; Decordre\'s needed', s: 'partial', ch: null },
+ { grp: 'Final report (§10–11)', w: 'Changelog, screenshots and appendices', h: 'Changelog done; GUI screenshots to add', s: 'partial', ch: null },
+ { grp: 'Final report (§10–11)', w: 'Workload of each member', h: 'Drafted; both partners to confirm', s: 'partial', ch: null },
+ { grp: 'Submission (§7)', w: 'Archive named with both last names', h: 'Rana_Johnson.zip, not built yet', s: 'todo', ch: null },
+].map((r, i) => ({ ...r, n: i + 1 }));
+const statusPill = s => s === 'done' ? '<span class="pill good">✓ Done</span>' : s === 'partial' ? '<span class="pill warn">◐ Partly done</span>' : '<span class="pill muted">○ To do</span>';
+
+let reqFilter = 'all';
+function renderReqs() {
+  const counts = { all: REQS.length, done: 0, partial: 0, todo: 0 }; REQS.forEach(r => counts[r.s]++);
+  $('#reqFilters').innerHTML = [['all','All'],['done','Done'],['partial','Partly done'],['todo','To do']]
+    .map(([k, l]) => `<button class="${reqFilter === k ? 'on' : ''}" data-f="${k}">${l} · ${counts[k]}</button>`).join('');
+  let html = '', grp = '';
+  REQS.filter(r => reqFilter === 'all' || r.s === reqFilter).forEach(r => {
+    if (r.grp !== grp) { grp = r.grp; html += `<div class="req-group">${esc(grp)}</div>`; }
+    html += `<div class="req"><div class="num">R${r.n}</div><div><div class="what">${esc(r.w)}</div><div class="how">${esc(r.h)}</div></div>
+      <div class="side">${statusPill(r.s)}${r.ch !== null ? `<button class="link" data-go="${r.ch}">Show in walkthrough → ch. ${r.ch + 1}</button>` : ''}</div></div>`;
+  });
+  $('#reqList').innerHTML = `<div class="req-list">${html}</div>`;
+}
+$('#reqFilters').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { reqFilter = b.dataset.f; renderReqs(); } });
+
+const FRS = [
+ ['FR1', 'Search rentable vehicles by provider, type and zone', 6, 'GET /vehicles/available'],
+ ['FR2', 'Start a trip; block low battery and overlapping rentals', 7, 'POST /trips/start'],
+ ['FR3', 'Complete a trip at a rack; update location, charge and status', 8, 'PATCH /trips/{id}/complete'],
+ ['FR4', 'Low-battery vehicles, lowest first, by provider and zone', 9, 'GET /reports/low-battery'],
+ ['FR5', 'Valid battery swap that re-evaluates availability', 10, 'POST /battery-swaps'],
+ ['FR6', 'Create, assign and close maintenance tickets', 11, 'POST/PATCH /maintenance-tickets'],
+ ['FR7', 'Create and complete relocations between racks', 12, 'POST/PATCH /relocation-tasks'],
+ ['FR8', 'Trip demand by start zone, date and hour', 13, 'GET /reports/trip-demand'],
+ ['FR9', 'Usage by provider and vehicle type', 14, 'GET /reports/provider-usage'],
+ ['FR10', 'Unresolved tickets, ages, repair time, repeat vehicles', 15, 'GET /reports/maintenance-performance'],
+ ['FR11', 'Departures vs arrivals by zone, with the available fleet', 16, 'GET /reports/relocation-decisions'],
+];
+$('#frList').innerHTML = FRS.map(([id, w, ch, route]) => `<div class="fr"><div class="id">${id}</div>
+  <div><div style="font-weight:600">${esc(w)}</div><div class="small muted"><code>${esc(route)}</code> · <span class="pill good">✓ implemented and demonstrated</span></div></div>
+  <div class="acts"><button class="btn" data-go="${ch}">Watch ch. ${ch + 1}</button></div></div>`).join('');
+
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  $('#tab-course').hidden = b.dataset.tab !== 'course'; $('#tab-fr').hidden = b.dataset.tab !== 'fr';
+});
+
+/* ---------- player ---------- */
+let cur = 0, playing = false, elapsed = 0, last = 0, raf = 0;
+const total = CH.reduce((a, c) => a + c.sec, 0);
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+let lastGroup = '';
+$('#chList').innerHTML = CH.map((c, i) => {
+  const head = c.g !== lastGroup ? `<li class="grp">${esc(c.g)}</li>` : ''; lastGroup = c.g;
+  return head + `<li><button data-i="${i}"><span class="n">${i + 1}</span><span>${esc(c.t)}</span></button></li>`;
+}).join('');
+$('#segs').innerHTML = CH.map((c, i) => `<button class="seg" data-i="${i}" aria-label="Chapter ${i + 1}: ${esc(c.t)}"><i></i></button>`).join('');
+
+function show(i) {
+  cur = Math.max(0, Math.min(CH.length - 1, i)); elapsed = 0;
+  const c = CH[cur];
+  $('#chips').innerHTML = `<span class="chip">Chapter ${cur + 1} of ${CH.length}</span><span class="chip">${esc(c.g)}</span><span class="chip tag">${esc(c.req)}</span>`;
+  $('#chTitle').textContent = `${cur + 1}. ${c.t}`;
+  const scr = $('#screen'); scr.style.animation = 'none'; scr.offsetHeight; scr.style.animation = '';
+  scr.innerHTML = c.html(); scr.scrollTop = 0;
+  $('#say').innerHTML = `<b>Say:</b> ${esc(c.say)}`;
+  document.querySelectorAll('#chList button').forEach(b => b.classList.toggle('on', +b.dataset.i === cur));
+  const on = document.querySelector('#chList button.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+  paint();
+}
+function paint() {
+  document.querySelectorAll('.seg').forEach((s, i) => {
+    s.classList.toggle('done', i < cur);
+    s.querySelector('i').style.width = i < cur ? '100%' : i === cur ? (elapsed / CH[cur].sec * 100) + '%' : '0';
+  });
+  const before = CH.slice(0, cur).reduce((a, c) => a + c.sec, 0);
+  $('#time').textContent = `${mmss(before + elapsed)} / ${mmss(total)}`;
+}
+function tick(t) {
+  if (!playing) return;
+  elapsed += (t - last) / 1000; last = t;
+  if (elapsed >= CH[cur].sec) { if (cur < CH.length - 1) show(cur + 1); else { setPlay(false); elapsed = CH[cur].sec; } }
+  paint(); raf = requestAnimationFrame(tick);
+}
+function setPlay(p) {
+  playing = p; $('#play').textContent = p ? '❚❚ Pause' : '▶ Play'; $('#play').setAttribute('aria-label', p ? 'Pause' : 'Play');
+  cancelAnimationFrame(raf); if (p) { last = performance.now(); raf = requestAnimationFrame(tick); }
+}
+$('#play').onclick = () => { if (!playing && cur === CH.length - 1 && elapsed >= CH[cur].sec) show(0); setPlay(!playing); };
+$('#prev').onclick = () => show(cur - 1);
+$('#next').onclick = () => show(cur + 1);
+$('#chList').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) show(+b.dataset.i); });
+$('#segs').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) show(+b.dataset.i); });
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-go]'); if (!b) return;
+  show(+b.dataset.go); $('#walkthrough').scrollIntoView(); setPlay(false);
+});
+$('#heroPlay').addEventListener('click', () => { show(0); setPlay(true); });
+document.addEventListener('keydown', e => {
+  if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); setPlay(!playing); }
+  if (e.key === 'ArrowRight') show(cur + 1);
+  if (e.key === 'ArrowLeft') show(cur - 1);
+});
+
+/* ---------- live verification ---------- */
+const CHECKS = [
+ { name: 'API and database are reachable', path: '/health', test: d => [d.status === 'connected', `status: ${d.status}`] },
+ { name: 'FR1 returns the 6 rentable vehicles and leaves out vehicle 3', path: '/vehicles/available',
+   test: d => [d.length === E.fr1.length && !d.some(v => v.vehicle_id === 3), `${d.length} vehicles: ${d.map(v => v.vehicle_id).join(', ')}`] },
+ { name: 'FR4 lists vehicle 3 at 14%', path: '/reports/low-battery?threshold=25',
+   test: d => { const v = d.find(x => x.vehicle_id === 3); return [!!v && v.charge_percentage === 14, v ? `vehicle 3 at ${v.charge_percentage}%` : 'vehicle 3 missing']; } },
+ { name: 'FR8 Commons, Mon 16 Nov, 8 a.m.: 2 trips averaging 5.91 min', path: '/reports/trip-demand',
+   test: d => { const r = d.find(x => x.starting_zone.includes('Commons') && x.trip_date === '2026-11-16' && x.trip_hour === 8);
+     return [!!r && r.trip_count === 2 && Math.abs(r.avg_duration_minutes - 5.91) < 0.005, r ? `${r.trip_count} trips, ${r.avg_duration_minutes} min` : 'group missing']; } },
+ { name: 'FR9 Bird e-scooter: 11 trips, 14.23 km', path: '/reports/provider-usage',
+   test: d => { const r = d.find(x => x.provider_name.startsWith('Bird') && x.type_name === 'e-scooter');
+     return [!!r && r.completed_trips === 11 && Math.abs(r.total_distance_km - 14.23) < 0.005, r ? `${r.completed_trips} trips, ${r.total_distance_km} km` : 'group missing']; } },
+ { name: 'FR10 vehicle 2 is the repeat vehicle with 3 tickets', path: '/reports/maintenance-performance',
+   test: d => { const r = d.repeat_vehicles.find(x => x.vehicle_id === 2); return [!!r && r.total_tickets === 3, r ? `vehicle 2: ${r.total_tickets} tickets` : 'vehicle 2 missing']; } },
+ { name: 'FR11 University Commons net flow is −4', path: '/reports/relocation-decisions',
+   test: d => { const r = d.find(x => x.zone_name.includes('Commons')); return [!!r && r.net_flow === -4, r ? `net flow ${r.net_flow}` : 'zone missing']; } },
+ { name: 'Rule 3: renting the 14% vehicle is rejected (HTTP 400)', path: '/trips/start', method: 'POST',
+   body: { rider_id: 1, vehicle_id: 3, start_parking_area_id: 1 }, expectStatus: 400,
+   test: (d, status) => [status === 400 && /minimum 20%/.test(d.detail || ''), `HTTP ${status}: ${d.detail || JSON.stringify(d)}`] },
+];
+function renderChecks(res = []) {
+  $('#checks').innerHTML = CHECKS.map((c, i) => { const r = res[i];
+    const st = !r ? ['wait', '○'] : r.pass ? ['pass', '✓'] : ['fail', '✕'];
+    return `<div class="check"><span class="st ${st[0]}" aria-label="${st[0]}">${st[1]}</span><div><div>${esc(c.name)}</div>
+      <div class="d"><code>${esc((c.method || 'GET') + ' ' + c.path)}</code>${r ? ' · ' + esc(r.detail) : ''}</div></div></div>`; }).join('');
+}
+renderChecks();
+$('#runChecks').onclick = async () => {
+  const base = $('#apiBase').value.replace(/\/$/, ''); const res = [];
+  $('#runChecks').disabled = true;
+  for (const c of CHECKS) {
+    try {
+      const r = await fetch(base + c.path, c.method ? { method: c.method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(c.body) } : undefined);
+      const d = await r.json();
+      if (!c.expectStatus && !r.ok) throw new Error(`HTTP ${r.status}`);
+      const [pass, detail] = c.test(d, r.status); res.push({ pass, detail });
+    } catch (e) { res.push({ pass: false, detail: `could not reach the API (${e.message}). Is it running?` }); }
+    renderChecks(res);
+  }
+  $('#runChecks').disabled = false;
+};
+
+/* ---------- report cards ---------- */
+$('#reportGrid').innerHTML = [
+ ['1. Introduction', 'Problem, users, scope'], ['2. Requirements', 'FR1–FR11 and 13 business rules'],
+ ['3. Database design', 'Mapping, keys, FDs, the trip zone dependency'], ['4. Implementation', 'Stack, triggers, API, how to run'],
+ ['5. Data', 'Chicago source, selection rule, assumptions'], ['6. Evaluation', 'Report results, 41 tests, 4 bugs fixed, benchmarks'],
+ ['7. Limitations', '10 known limitations with future work'], ['8. AI reflection', 'All 10 course questions (3 need team input)'],
+ ['9. Workload', 'Split, changelog, submission checklist'],
+].map(([t, d]) => `<div class="card"><h4>${esc(t)}</h4><div class="muted small">${esc(d)}</div></div>`).join('');
+
+$('#foot').innerHTML = `CSC 6710 · Madhvi Kunwar Rana and Decordre Johnson · Evidence captured ${esc(E.captured_at)}, commit <code>${esc(E.commit)}</code>. Regenerate it with <code>backend/.venv/bin/python scripts/capture_demo_data.py</code>.`;
+
+renderReqs();
+const deep = /^#ch(\d+)$/.exec(location.hash);
+show(deep ? +deep[1] - 1 : 0);
+if (deep) $('#walkthrough').scrollIntoView({ behavior: 'instant' });
+})();
+</script>
+</body>
+</html>

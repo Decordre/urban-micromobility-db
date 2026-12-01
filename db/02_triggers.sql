@@ -13,7 +13,21 @@ DECLARE
     v_bat_charge INT;
     v_bat_status VARCHAR(30);
     v_active_reloc INT;
+    v_rack_zone INT;
 BEGIN
+    -- Rule 8: a rack belongs to exactly one zone, so the start zone must be the
+    -- start rack's zone. Fill it in when omitted; reject a contradiction.
+    SELECT zone_id INTO v_rack_zone
+    FROM parking_area
+    WHERE parking_area_id = NEW.start_parking_area_id;
+
+    IF NEW.start_zone_id IS NULL THEN
+        NEW.start_zone_id := v_rack_zone;
+    ELSIF NEW.start_zone_id IS DISTINCT FROM v_rack_zone THEN
+        RAISE EXCEPTION 'Trip blocked (Rule 8): start zone % does not contain parking area % (zone %).',
+            NEW.start_zone_id, NEW.start_parking_area_id, v_rack_zone;
+    END IF;
+
     -- Lock vehicle row to prevent simultaneous rental race conditions (FR2)
     SELECT operational_status, installed_battery_id
     INTO v_status, v_bat_id
@@ -225,8 +239,11 @@ BEGIN
         FROM vehicle v JOIN battery b ON v.installed_battery_id = b.battery_id
         WHERE v.vehicle_id = NEW.vehicle_id;
 
+        -- Only release a vehicle that is being held for maintenance: an in-use
+        -- vehicle is released by trip completion, and a retired one stays retired.
         IF v_open_tickets = 0 AND COALESCE(v_bat_charge, 0) >= 20 THEN
-            UPDATE vehicle SET operational_status = 'available' WHERE vehicle_id = NEW.vehicle_id;
+            UPDATE vehicle SET operational_status = 'available'
+            WHERE vehicle_id = NEW.vehicle_id AND operational_status = 'maintenance';
         END IF;
     END IF;
 
