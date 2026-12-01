@@ -1,6 +1,6 @@
 {
- "captured_at": "2026-11-30 23:33",
- "commit": "e9933d2",
+ "captured_at": "2026-12-01 18:24",
+ "commit": "4b9b4cc",
  "server": "16.16",
  "counts": {
   "provider": 2,
@@ -349,11 +349,11 @@
     "rack": "Gilmer St / Library North Rack"
    },
    "row": {
-    "trip_id": 37,
+    "trip_id": 45,
     "rider_id": 2,
     "vehicle_id": 4,
     "start_zone_id": 1,
-    "start_time": "2026-11-30 23:33:00",
+    "start_time": "2026-12-01 18:24:00",
     "trip_status": "active"
    },
    "after": {
@@ -386,10 +386,10 @@
   ],
   "fr3": {
    "row": {
-    "trip_id": 37,
+    "trip_id": 45,
     "end_parking_area_id": 2,
     "end_zone_id": 2,
-    "end_time": "2026-11-30 23:44:00",
+    "end_time": "2026-12-01 18:35:00",
     "distance": 1.1,
     "end_battery_charge": 64,
     "trip_status": "completed",
@@ -404,7 +404,7 @@
     "charge": 64,
     "rack": "Student Center Courtland Plaza"
    },
-   "sql": "UPDATE trip SET end_parking_area_id = 2, end_time = start_time + '11 min',\n  distance = 1.10, end_battery_charge = 64, trip_status = 'completed'\nWHERE trip_id = 37;"
+   "sql": "UPDATE trip SET end_parking_area_id = 2, end_time = start_time + '11 min',\n  distance = 1.10, end_battery_charge = 64, trip_status = 'completed'\nWHERE trip_id = 45;"
   },
   "fr5_blocked": [
    {
@@ -472,8 +472,8 @@
     "charge": 69,
     "rack": "Gilmer St / Library North Rack"
    },
-   "ticket_id": 10,
-   "sql": "INSERT INTO maintenance_ticket (vehicle_id, technician_id, issue_description, priority, status)\nVALUES (7, 2, 'Bell missing', 'medium', 'in_progress');\nUPDATE maintenance_ticket SET status = 'closed', completion_time = NOW(),\n  resolution_notes = 'Fitted new bell' WHERE ticket_id = 10;"
+   "ticket_id": 11,
+   "sql": "INSERT INTO maintenance_ticket (vehicle_id, technician_id, issue_description, priority, status)\nVALUES (7, 2, 'Bell missing', 'medium', 'in_progress');\nUPDATE maintenance_ticket SET status = 'closed', completion_time = NOW(),\n  resolution_notes = 'Fitted new bell' WHERE ticket_id = 11;"
   },
   "fr7": {
    "before": {
@@ -503,7 +503,7 @@
     "charge": 58,
     "rack": "University Commons Piedmont Rack"
    },
-   "sql": "INSERT INTO relocation_task (vehicle_id, origin_area_id, destination_area_id, technician_id, status)\nVALUES (10, 2, 3, 4, 'in_progress');\nUPDATE relocation_task SET status = 'completed', completion_time = NOW() WHERE task_id = 6;"
+   "sql": "INSERT INTO relocation_task (vehicle_id, origin_area_id, destination_area_id, technician_id, status)\nVALUES (10, 2, 3, 4, 'in_progress');\nUPDATE relocation_task SET status = 'completed', completion_time = NOW() WHERE task_id = 7;"
   }
  },
  "after_rollback": {
@@ -828,7 +828,7 @@
      "provider_name": "Bird GSU Fleet",
      "priority": "critical",
      "unresolved_tickets": 1,
-     "avg_open_age_hours": 197.55,
+     "avg_open_age_hours": 216.41,
      "avg_resolution_hours": null
     },
     {
@@ -842,14 +842,14 @@
      "provider_name": "Lime Atlanta",
      "priority": "low",
      "unresolved_tickets": 1,
-     "avg_open_age_hours": 195.55,
+     "avg_open_age_hours": 214.41,
      "avg_resolution_hours": 14.88
     },
     {
      "provider_name": "Lime Atlanta",
      "priority": "medium",
      "unresolved_tickets": 1,
-     "avg_open_age_hours": 231.55,
+     "avg_open_age_hours": 250.41,
      "avg_resolution_hours": 6.0
     }
    ],
@@ -881,7 +881,7 @@
     "departures": 11,
     "arrivals": 11,
     "net_flow": 0,
-    "current_available_vehicles": 4
+    "current_available_vehicles": 3
    }
   ]
  }

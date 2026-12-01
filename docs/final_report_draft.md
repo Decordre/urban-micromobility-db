@@ -188,7 +188,7 @@ The concurrency test uses two real connections. Session A starts a trip without 
 | Test | A trip could be saved with a start zone that did not contain its start rack | Trip-start trigger derives the zone and rejects a mismatch |
 | Report check | The database ran in UTC while stored times are local, so ticket ages read 5 hours high and live trips were stamped 5 hours ahead | Server timezone set to America/New_York |
 
-The first run had 36 passes and 3 failures; after the fixes, 41 of 41 pass. Both outputs are saved in `docs/evidence/` with their commit hashes. One further first-run failure was an error in a test: it expected the wrong error message for swapping a battery with itself. The database had rejected the swap correctly, so the test was corrected.
+The first run had 36 passes and 3 failures; after the fixes, 41 of 41 pass. A 42nd test, added with the FR11 change, checks that FR1 and FR11 agree on which vehicles are rentable; all 42 pass. Both outputs are saved in `docs/evidence/` with their commit hashes. One further first-run failure was an error in a test: it expected the wrong error message for swapping a battery with itself. The database had rejected the swap correctly, so the test was corrected.
 
 ### Query performance
 
@@ -196,17 +196,17 @@ Each report SELECT from `db/queries.sql` was run unchanged: `ANALYZE`, one warm-
 
 | Report | Rows | Plan | Median execution |
 | --- | --- | --- | --- |
-| FR8 | 25 | Seq Scan on trip, service_zone | 0.060 ms |
-| FR9 | 4 | Seq Scan on trip, vehicle, provider, vehicle_type | 0.077 ms |
-| FR10 summary | 4 | Seq Scan on maintenance_ticket, vehicle, provider | 0.044 ms |
-| FR10 repeat vehicles | 1 | Seq Scan on maintenance_ticket, vehicle, provider | 0.038 ms |
-| FR11 | 3 | Seq Scan on trip, vehicle, parking_area, service_zone | 0.107 ms |
+| FR8 | 25 | Seq Scan on trip, service_zone | 0.069 ms |
+| FR9 | 4 | Seq Scan on trip, vehicle, provider, vehicle_type | 0.096 ms |
+| FR10 summary | 4 | Seq Scan on maintenance_ticket, vehicle, provider | 0.050 ms |
+| FR10 repeat vehicles | 1 | Seq Scan on maintenance_ticket, vehicle, provider | 0.050 ms |
+| FR11 | 3 | Seq Scan on trip, vehicle, battery, parking_area, service_zone | 0.151 ms |
 
 With 30 trips every table fits in one or two pages, so the planner correctly prefers sequential scans and no index was used; we claim no index speed-up. FR8 also filters on `start_time` alone, while `idx_trip_start_zone_time` leads with `start_zone_id`, so that index would be a poor fit even on a large table.
 
 ## 7. Limitations and future work
 
-The largest open issues are the redundant zone columns in `trip` and two different definitions of "rentable"; the rest are rules the database does not yet enforce.
+The largest open issue is the redundant zone columns in `trip`; the rest are rules the database does not yet enforce. (FR1 and FR11 used to disagree on what "rentable" means; FR11 now uses the FR1 rule, covered by `backend/tests/test_reports.py`.)
 
 | Limitation | Effect | Future work |
 | --- | --- | --- |
@@ -234,7 +234,7 @@ AI tools sped up diagramming, data generation and testing, but every output was 
     - Three example values in the first draft of the data dictionary were written from memory and were wrong.
     - The first version of the benchmark script extracted the wrong SQL.
 4. **How did AI change the workflow?** Diagramming moved from drawing by hand to generating a draft, critiquing it and refining it. For implementation, the generator turned seed data from hand-typed INSERTs into a script that is replayed and checked automatically. Changing the dataset now means editing a rule, not 100 rows.
-5. **What needed the most human judgment?** Deciding what makes a vehicle "rentable". The triggers, FR1 and FR11 each encode a slightly different answer, and the team must choose one (Section 7). The campus assumptions (battery drain, e-bike measurements, route lengths) were also human decisions.
+5. **What needed the most human judgment?** Deciding what makes a vehicle "rentable". FR11 first counted every vehicle marked `available`, including one with a 14% battery that FR1 and the trip trigger reject. We chose one rule (serviceable battery at 20% or more, status `available`), applied it to FR11, and added a test that fails if the two reports disagree. The campus assumptions (battery drain, e-bike measurements, route lengths) were also human decisions.
 6. **How did we establish correctness?**
     - A clean load on an empty database.
     - Row counts and consistency queries: no overlapping trips, location continuity, and rack and zone agreement.
@@ -278,7 +278,7 @@ Madhvi's commits are on branch `partner/seed-and-ops` and have not yet been merg
 ### Before submitting (due 3 December 2026)
 
 - [ ] Decordre reviews and merges `partner/seed-and-ops`, including the trigger and timezone changes
-- [ ] Agree on one definition of "rentable" and update FR1 or FR11 to match
+- [x] Agree on one definition of "rentable" and update FR1 or FR11 to match (FR11 now uses the FR1 rule, commit `4b9b4cc`)
 - [ ] Attach the final ER and relational diagrams and check they match the SQL
 - [ ] Fill in the *[to confirm]* answers in Section 8 and both partners' AI log entries
 - [ ] Package the `SQL/` folder: `create.sql` (schema and triggers), `insert.sql` (seed), `queries.sql`, `ai_debug_notes.md`
@@ -290,7 +290,7 @@ Madhvi's commits are on branch `partner/seed-and-ops` and have not yet been merg
 ### Evidence in the repository
 
 - `docs/evidence/pytest_before_fix_a764cfe.txt` and `pytest_after_fix_8c4a957.txt`: test runs before and after the fixes
-- `docs/evidence/benchmark_e2091c3.md`: query plans and timings
+- `docs/evidence/benchmark_4b9b4cc.md`: query plans and timings
 - `docs/data_dictionary.md`: full data dictionary
 - `data/README.md`: data provenance
 - `docs/madhvi_work_log.md`: step-by-step work log and presentation Q&A

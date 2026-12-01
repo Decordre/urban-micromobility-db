@@ -91,15 +91,15 @@ All changes are in `db/02_triggers.sql`.
 
 | Report | Rows | Scans | Median execution |
 |---|---|---|---|
-| FR8 demand | 25 | Seq Scan on trip, service_zone | 0.060 ms |
-| FR9 usage | 4 | Seq Scan on trip, vehicle, provider, vehicle_type | 0.077 ms |
-| FR10 summary | 4 | Seq Scan on maintenance_ticket, vehicle, provider | 0.044 ms |
-| FR10b repeat vehicles | 1 | Seq Scan on maintenance_ticket, vehicle, provider | 0.038 ms |
-| FR11 relocation | 3 | Seq Scan on trip, vehicle, parking_area, service_zone | 0.107 ms |
+| FR8 demand | 25 | Seq Scan on trip, service_zone | 0.069 ms |
+| FR9 usage | 4 | Seq Scan on trip, vehicle, provider, vehicle_type | 0.096 ms |
+| FR10 summary | 4 | Seq Scan on maintenance_ticket, vehicle, provider | 0.050 ms |
+| FR10b repeat vehicles | 1 | Seq Scan on maintenance_ticket, vehicle, provider | 0.050 ms |
+| FR11 relocation | 3 | Seq Scan on trip, vehicle, battery, parking_area, service_zone | 0.151 ms |
 
 - **What this means:** at this size (30 trips, 10 vehicles) every table fits in one or two pages, so PostgreSQL
   correctly chooses sequential scans. None of our indexes was used, and **we make no speed-up claim**.
-- Full plans: `docs/evidence/benchmark_e2091c3.md`.
+- Full plans: `docs/evidence/benchmark_4b9b4cc.md` (re-run after the FR11 change; the first run is `benchmark_e2091c3.md`).
 
 ### Step 7: Data dictionary (Nov 30)
 - `docs/data_dictionary.md` is built from the live database catalog, not copied from the design draft. It covers:
@@ -136,8 +136,21 @@ All changes are in `db/02_triggers.sql`.
   - The script then inlines the results into the page. Re-run it after any data change.
 - The walkthrough is a **rehearsal script, not the graded video**. The course video must show the presenter's face and the live app.
 
+### Step 10: One definition of "rentable" (commit `4b9b4cc`, Dec 1)
+- **Problem:** FR11 counted every vehicle with status `available` as "available now", including vehicle 3 with a
+  14% battery. FR1 and the trip trigger both reject it, so the two reports disagreed (FR11: 7, FR1: 6).
+- **Rule we chose:** a vehicle is rentable if its status is `available` and its battery is `serviceable` with
+  at least 20% charge. That is the rule the trip trigger already enforces.
+- **Change:** FR11's `available_now` step now applies that rule, in `db/queries.sql` and in `backend/app/main.py`.
+- **Test:** `backend/tests/test_reports.py` runs FR1 and FR11 straight from `queries.sql` with four vehicles
+  (rentable, 14% battery, charging battery, in maintenance). It failed on the old query and passes now. 42/42 pass
+  (`docs/evidence/pytest_rentable_fix_4b9b4cc.txt`).
+- **Live result:** Central Core's count went from 4 to 3; the zones now total 6, the same as FR1.
+- Benchmarks and the demo page evidence were re-captured afterwards (`docs/evidence/benchmark_4b9b4cc.md`).
+  FR11 now takes about 0.15 ms because it also reads the battery table.
+
 ### Still to do
-- [ ] Decide what counts as "rentable". FR11 counts vehicle 3 (14%) as available but FR1 excludes it.
+- [x] Decide what counts as "rentable". Done in Step 10: FR11 now uses the FR1 rule.
 - [x] Final data dictionary in `docs/data_dictionary.md`.
 - [x] Final report draft (fill in the *[to confirm]* answers with Decordre).
 - [ ] Send Decordre the review message (drafted in chat, Nov 30).
@@ -242,8 +255,8 @@ repair time, and vehicles with repeated tickets (vehicle 2 has 3).
 next to the current available fleet. University Commons was −4: more vehicles left than arrived. Student Center
 was +4. So staff should move vehicles from Student Center back to Commons before the morning peak.
 
-**Any weakness in the reports?** Yes. FR11 counts vehicles with status `available` even when the battery is
-under 20% (vehicle 3), while FR1 hides them. We still need to agree on one definition of "rentable". Also, the
+**Any weakness in the reports?** We fixed one: FR11 used to count vehicle 3 (14% battery) as available while FR1
+hid it. Now both use one rule (status `available`, serviceable battery at 20% or more), and a test checks they agree. Still open: the
 FR8, FR9 and FR11 API endpoints currently report over all history rather than a selected date range.
 
 ### Testing and quality

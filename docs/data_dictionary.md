@@ -215,7 +215,7 @@ One move of a vehicle from one rack to another by a technician (FR7).
 | `idx_trip_end_zone_time` | `trip (end_zone_id, end_time)` | FR11 arrivals |
 | `idx_maint_status_priority` | `maintenance_ticket (status, priority)` | FR10 |
 
-At seed size, the planner uses sequential scans for all reports (`docs/evidence/benchmark_e2091c3.md`).
+At seed size, the planner uses sequential scans for all reports (`docs/evidence/benchmark_4b9b4cc.md`).
 
 ## Trigger summary (`db/02_triggers.sql`)
 
@@ -248,5 +248,4 @@ reports. The trip coordinates are likewise the rack centres in the current data.
 - **Completion times.** There is no check that `completion_time > opening_time` on tickets, or `completion_time > creation_time` on relocations.
 - **Cancelled relocations.** Cancelling one does not reset the vehicle from `relocating`.
 - **Vehicle position at trip start.** The trip's start rack is not checked against the vehicle's current location. The seed generator guarantees continuity itself.
-- **"Rentable" in FR11.** FR11 counts vehicles with status `available` even if the battery is under 20% (vehicle 3 in the seed), while FR1 excludes them. The team still needs to agree on one definition.
 - **No coordinate range checks**, and rack names are not unique.

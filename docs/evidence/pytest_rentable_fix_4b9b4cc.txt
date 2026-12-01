@@ -1,0 +1,51 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.8, pytest-8.3.3, pluggy-1.7.0 -- /Users/madhvi/Desktop/Dbms project/urban-micromobility-db/backend/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/madhvi/Desktop/Dbms project/urban-micromobility-db/backend
+plugins: anyio-4.16.0
+collecting ... collected 42 items
+
+tests/test_reports.py::test_fr11_counts_only_vehicles_that_fr1_lists PASSED [  2%]
+tests/test_rules.py::TestRentalEligibility::test_19_percent_rejected_20_percent_permitted PASSED [  4%]
+tests/test_rules.py::TestRentalEligibility::test_missing_battery_blocks_rental PASSED [  7%]
+tests/test_rules.py::TestRentalEligibility::test_unserviceable_battery_blocks_rental[charging] PASSED [  9%]
+tests/test_rules.py::TestRentalEligibility::test_unserviceable_battery_blocks_rental[damaged] PASSED [ 11%]
+tests/test_rules.py::TestRentalEligibility::test_unserviceable_battery_blocks_rental[retired] PASSED [ 14%]
+tests/test_rules.py::TestRentalEligibility::test_unavailable_vehicle_blocks_rental[maintenance] PASSED [ 16%]
+tests/test_rules.py::TestRentalEligibility::test_unavailable_vehicle_blocks_rental[relocating] PASSED [ 19%]
+tests/test_rules.py::TestRentalEligibility::test_unavailable_vehicle_blocks_rental[retired] PASSED [ 21%]
+tests/test_rules.py::TestRentalEligibility::test_unavailable_vehicle_blocks_rental[in_use] PASSED [ 23%]
+tests/test_rules.py::TestOverlappingRentals::test_second_rider_cannot_take_vehicle_in_use PASSED [ 26%]
+tests/test_rules.py::TestOverlappingRentals::test_active_rider_cannot_start_second_trip PASSED [ 28%]
+tests/test_rules.py::TestOverlappingRentals::test_two_sessions_competing_for_one_vehicle PASSED [ 30%]
+tests/test_rules.py::TestTripCompletion::test_completion_updates_location_battery_and_status PASSED [ 33%]
+tests/test_rules.py::TestTripCompletion::test_completion_below_20_percent_sends_vehicle_to_maintenance PASSED [ 35%]
+tests/test_rules.py::TestTripCompletion::test_end_time_must_follow_start_time PASSED [ 38%]
+tests/test_rules.py::TestTripCompletion::test_distance_must_be_nonnegative PASSED [ 40%]
+tests/test_rules.py::TestTripCompletion::test_end_charge_must_be_0_to_100 PASSED [ 42%]
+tests/test_rules.py::TestTripCompletion::test_completion_requires_designated_rack PASSED [ 45%]
+tests/test_rules.py::TestTripCompletion::test_start_zone_must_match_start_rack PASSED [ 47%]
+tests/test_rules.py::TestTripCompletion::test_start_zone_is_derived_from_rack_when_omitted PASSED [ 50%]
+tests/test_rules.py::TestTechnicianProvider::test_maintenance_assignment PASSED [ 52%]
+tests/test_rules.py::TestTechnicianProvider::test_relocation_assignment PASSED [ 54%]
+tests/test_rules.py::TestTechnicianProvider::test_battery_swap_assignment PASSED [ 57%]
+tests/test_rules.py::TestBatterySwap::test_valid_swap_installs_spare_and_restores_availability PASSED [ 59%]
+tests/test_rules.py::TestBatterySwap::test_removed_battery_must_be_the_installed_one PASSED [ 61%]
+tests/test_rules.py::TestBatterySwap::test_spare_already_installed_elsewhere_rejected PASSED [ 64%]
+tests/test_rules.py::TestBatterySwap::test_spare_from_other_provider_rejected PASSED [ 66%]
+tests/test_rules.py::TestBatterySwap::test_unserviceable_spare_rejected PASSED [ 69%]
+tests/test_rules.py::TestBatterySwap::test_same_battery_cannot_replace_itself PASSED [ 71%]
+tests/test_rules.py::TestMaintenanceAndRelocation::test_open_ticket_blocks_rental PASSED [ 73%]
+tests/test_rules.py::TestMaintenanceAndRelocation::test_vehicle_stays_unavailable_until_last_ticket_closes PASSED [ 76%]
+tests/test_rules.py::TestMaintenanceAndRelocation::test_closing_ticket_keeps_low_battery_vehicle_unavailable PASSED [ 78%]
+tests/test_rules.py::TestMaintenanceAndRelocation::test_in_progress_ticket_requires_technician PASSED [ 80%]
+tests/test_rules.py::TestMaintenanceAndRelocation::test_closed_ticket_requires_completion_time_and_notes PASSED [ 83%]
+tests/test_rules.py::TestMaintenanceAndRelocation::test_closing_ticket_does_not_release_active_rental PASSED [ 85%]
+tests/test_rules.py::TestMaintenanceAndRelocation::test_ticket_open_at_trip_end_holds_vehicle_for_maintenance PASSED [ 88%]
+tests/test_rules.py::TestMaintenanceAndRelocation::test_closing_ticket_does_not_release_retired_vehicle PASSED [ 90%]
+tests/test_rules.py::TestMaintenanceAndRelocation::test_relocation_completion_moves_vehicle PASSED [ 92%]
+tests/test_rules.py::TestMaintenanceAndRelocation::test_relocation_needs_different_racks PASSED [ 95%]
+tests/test_rules.py::TestMaintenanceAndRelocation::test_vehicle_on_trip_cannot_be_relocated PASSED [ 97%]
+tests/test_rules.py::TestMaintenanceAndRelocation::test_vehicle_being_relocated_cannot_be_rented PASSED [100%]
+
+============================== 42 passed in 1.55s ==============================
