@@ -128,7 +128,7 @@ GROUP BY v.vehicle_id, p.provider_name
 HAVING COUNT(mt.ticket_id) >= 2
 ORDER BY total_tickets DESC;
 
--- FR11: Support Relocation Decisions (Compare departures vs. arrivals by zone + current available vehicles)
+-- FR11: Support Relocation Decisions (Compare departures vs. arrivals by zone + current rentable vehicles, same rule as FR1)
 WITH departures AS (
     SELECT start_zone_id AS zone_id, COUNT(*) AS departure_count
     FROM trip
@@ -147,6 +147,11 @@ available_now AS (
     LEFT JOIN vehicle v ON ROUND(v.current_latitude, 4) = ROUND(pa.center_latitude, 4)
                        AND ROUND(v.current_longitude, 4) = ROUND(pa.center_longitude, 4)
                        AND v.operational_status = 'available'
+                       -- Same rule as FR1 and the trip trigger: serviceable battery at 20% or more
+                       AND EXISTS (SELECT 1 FROM battery b
+                                   WHERE b.battery_id = v.installed_battery_id
+                                     AND b.service_status = 'serviceable'
+                                     AND b.charge_percentage >= 20)
     GROUP BY pa.zone_id
 )
 SELECT
