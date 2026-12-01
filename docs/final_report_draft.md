@@ -135,7 +135,7 @@ Reference tables hold 2 providers, 2 vehicle types, 3 zones and 3 racks.
 
 ## 6. Evaluation
 
-All 41 business-rule tests pass. Testing exposed three trigger bugs and a review of the report results exposed a timezone bug; all four are fixed. Every report value below was checked by hand, and all five report queries run in about 0.1 ms or less.
+All 42 tests pass: 41 business-rule tests and one check that FR1 and FR11 agree on which vehicles are rentable. Testing exposed three trigger bugs and a review of the report results exposed a timezone bug; all four are fixed. Every report value below was checked by hand, and all five report queries run in under 0.2 ms.
 
 ### Report results (simulated week, 16–22 November 2026)
 

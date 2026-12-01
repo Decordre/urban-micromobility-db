@@ -301,7 +301,7 @@ by checking a report number by hand, and fixed it by setting the server's timezo
 
 ### Performance
 **How fast are the reports?**
-All five run in about 0.1 ms or less on our dataset, measured with `EXPLAIN (ANALYZE, BUFFERS)`, median of 5 runs.
+All five run in under 0.2 ms on our dataset, measured with `EXPLAIN (ANALYZE, BUFFERS)`, median of 5 runs.
 
 **Did your indexes help?**
 Not at this size, and we don't claim they did. With 30 trips the planner picks sequential scans, because reading one
