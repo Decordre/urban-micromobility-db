@@ -1,0 +1,888 @@
+{
+ "captured_at": "2026-11-30 23:33",
+ "commit": "e9933d2",
+ "server": "16.16",
+ "counts": {
+  "provider": 2,
+  "vehicle_type": 2,
+  "service_zone": 3,
+  "parking_area": 3,
+  "rider": 13,
+  "technician": 4,
+  "battery": 15,
+  "vehicle": 10,
+  "trip": 30,
+  "battery_swap": 2,
+  "maintenance_ticket": 8,
+  "relocation_task": 4
+ },
+ "fk_count": 22,
+ "triggers": [
+  {
+   "tbl": "battery_swap",
+   "name": "trg_before_battery_swap",
+   "timing": "BEFORE"
+  },
+  {
+   "tbl": "maintenance_ticket",
+   "name": "trg_maintenance_lifecycle",
+   "timing": "AFTER"
+  },
+  {
+   "tbl": "relocation_task",
+   "name": "trg_relocation_lifecycle",
+   "timing": "BEFORE"
+  },
+  {
+   "tbl": "trip",
+   "name": "trg_after_trip_complete",
+   "timing": "AFTER"
+  },
+  {
+   "tbl": "trip",
+   "name": "trg_before_trip_insert",
+   "timing": "BEFORE"
+  }
+ ],
+ "samples": {
+  "provider": [
+   {
+    "provider_id": 1,
+    "provider_name": "Lime Atlanta",
+    "contact_information": "ops-atl@lime.example.com | 404-555-0101"
+   },
+   {
+    "provider_id": 2,
+    "provider_name": "Bird GSU Fleet",
+    "contact_information": "gsu-support@bird.example.com | 404-555-0102"
+   }
+  ],
+  "parking_area": [
+   {
+    "parking_area_id": 1,
+    "name": "Gilmer St / Library North Rack",
+    "zone_name": "GSU Central Core (Gilmer & Hurt Park)"
+   },
+   {
+    "parking_area_id": 2,
+    "name": "Student Center Courtland Plaza",
+    "zone_name": "GSU Student Center & Rec Hub"
+   },
+   {
+    "parking_area_id": 3,
+    "name": "University Commons Piedmont Rack",
+    "zone_name": "GSU Piedmont North & Commons"
+   }
+  ],
+  "vehicle": [
+   {
+    "vehicle_id": 1,
+    "provider_name": "Lime Atlanta",
+    "type_name": "e-scooter",
+    "operational_status": "available",
+    "installed_battery_id": 1,
+    "charge_percentage": 55
+   },
+   {
+    "vehicle_id": 2,
+    "provider_name": "Lime Atlanta",
+    "type_name": "e-bike",
+    "operational_status": "maintenance",
+    "installed_battery_id": 13,
+    "charge_percentage": 64
+   },
+   {
+    "vehicle_id": 3,
+    "provider_name": "Lime Atlanta",
+    "type_name": "e-scooter",
+    "operational_status": "available",
+    "installed_battery_id": 3,
+    "charge_percentage": 14
+   },
+   {
+    "vehicle_id": 4,
+    "provider_name": "Bird GSU Fleet",
+    "type_name": "e-scooter",
+    "operational_status": "available",
+    "installed_battery_id": 4,
+    "charge_percentage": 70
+   },
+   {
+    "vehicle_id": 5,
+    "provider_name": "Lime Atlanta",
+    "type_name": "e-scooter",
+    "operational_status": "available",
+    "installed_battery_id": 7,
+    "charge_percentage": 69
+   },
+   {
+    "vehicle_id": 6,
+    "provider_name": "Lime Atlanta",
+    "type_name": "e-bike",
+    "operational_status": "maintenance",
+    "installed_battery_id": 8,
+    "charge_percentage": 64
+   },
+   {
+    "vehicle_id": 7,
+    "provider_name": "Bird GSU Fleet",
+    "type_name": "e-scooter",
+    "operational_status": "available",
+    "installed_battery_id": 9,
+    "charge_percentage": 69
+   },
+   {
+    "vehicle_id": 8,
+    "provider_name": "Bird GSU Fleet",
+    "type_name": "e-scooter",
+    "operational_status": "available",
+    "installed_battery_id": 15,
+    "charge_percentage": 70
+   },
+   {
+    "vehicle_id": 9,
+    "provider_name": "Bird GSU Fleet",
+    "type_name": "e-bike",
+    "operational_status": "maintenance",
+    "installed_battery_id": 11,
+    "charge_percentage": 62
+   },
+   {
+    "vehicle_id": 10,
+    "provider_name": "Bird GSU Fleet",
+    "type_name": "e-bike",
+    "operational_status": "available",
+    "installed_battery_id": 12,
+    "charge_percentage": 58
+   }
+  ],
+  "trip": [
+   {
+    "trip_id": 1,
+    "rider_id": 10,
+    "vehicle_id": 4,
+    "from_rack": 3,
+    "to_rack": 1,
+    "start_time": "2026-11-16 08:20:00",
+    "end_time": "2026-11-16 08:26:33",
+    "distance": 1.56,
+    "end_battery_charge": 84,
+    "trip_status": "completed"
+   },
+   {
+    "trip_id": 2,
+    "rider_id": 13,
+    "vehicle_id": 9,
+    "from_rack": 3,
+    "to_rack": 2,
+    "start_time": "2026-11-16 08:39:00",
+    "end_time": "2026-11-16 08:44:16",
+    "distance": 1.33,
+    "end_battery_charge": 85,
+    "trip_status": "completed"
+   },
+   {
+    "trip_id": 3,
+    "rider_id": 8,
+    "vehicle_id": 1,
+    "from_rack": 1,
+    "to_rack": 2,
+    "start_time": "2026-11-16 12:21:00",
+    "end_time": "2026-11-16 12:35:01",
+    "distance": 2.2,
+    "end_battery_charge": 77,
+    "trip_status": "completed"
+   },
+   {
+    "trip_id": 4,
+    "rider_id": 11,
+    "vehicle_id": 9,
+    "from_rack": 2,
+    "to_rack": 1,
+    "start_time": "2026-11-16 15:34:00",
+    "end_time": "2026-11-16 15:39:09",
+    "distance": 1.1,
+    "end_battery_charge": 81,
+    "trip_status": "completed"
+   },
+   {
+    "trip_id": 5,
+    "rider_id": 9,
+    "vehicle_id": 7,
+    "from_rack": 1,
+    "to_rack": 3,
+    "start_time": "2026-11-16 17:24:00",
+    "end_time": "2026-11-16 17:27:56",
+    "distance": 0.44,
+    "end_battery_charge": 83,
+    "trip_status": "completed"
+   }
+  ],
+  "maintenance_ticket": [
+   {
+    "ticket_id": 1,
+    "vehicle_id": 2,
+    "technician_id": 1,
+    "priority": "low",
+    "status": "closed",
+    "opening_time": "2026-11-16 06:00:00",
+    "completion_time": "2026-11-16 10:00:00"
+   },
+   {
+    "ticket_id": 2,
+    "vehicle_id": 7,
+    "technician_id": 2,
+    "priority": "high",
+    "status": "closed",
+    "opening_time": "2026-11-17 10:00:00",
+    "completion_time": "2026-11-17 15:30:00"
+   },
+   {
+    "ticket_id": 3,
+    "vehicle_id": 2,
+    "technician_id": 3,
+    "priority": "medium",
+    "status": "closed",
+    "opening_time": "2026-11-18 06:00:00",
+    "completion_time": "2026-11-18 12:00:00"
+   },
+   {
+    "ticket_id": 4,
+    "vehicle_id": 5,
+    "technician_id": 3,
+    "priority": "low",
+    "status": "closed",
+    "opening_time": "2026-11-19 09:15:00",
+    "completion_time": "2026-11-20 11:00:00"
+   },
+   {
+    "ticket_id": 5,
+    "vehicle_id": 8,
+    "technician_id": 4,
+    "priority": "high",
+    "status": "closed",
+    "opening_time": "2026-11-20 13:00:00",
+    "completion_time": "2026-11-20 16:45:00"
+   },
+   {
+    "ticket_id": 6,
+    "vehicle_id": 2,
+    "technician_id": null,
+    "priority": "medium",
+    "status": "open",
+    "opening_time": "2026-11-21 08:00:00",
+    "completion_time": null
+   },
+   {
+    "ticket_id": 7,
+    "vehicle_id": 9,
+    "technician_id": 4,
+    "priority": "critical",
+    "status": "in_progress",
+    "opening_time": "2026-11-22 18:00:00",
+    "completion_time": null
+   },
+   {
+    "ticket_id": 8,
+    "vehicle_id": 6,
+    "technician_id": null,
+    "priority": "low",
+    "status": "open",
+    "opening_time": "2026-11-22 20:00:00",
+    "completion_time": null
+   }
+  ]
+ },
+ "fr1": [
+  {
+   "vehicle_id": 1,
+   "provider_name": "Lime Atlanta",
+   "type_name": "e-scooter",
+   "zone_name": "GSU Piedmont North & Commons",
+   "charge_percentage": 55
+  },
+  {
+   "vehicle_id": 4,
+   "provider_name": "Bird GSU Fleet",
+   "type_name": "e-scooter",
+   "zone_name": "GSU Central Core (Gilmer & Hurt Park)",
+   "charge_percentage": 70
+  },
+  {
+   "vehicle_id": 5,
+   "provider_name": "Lime Atlanta",
+   "type_name": "e-scooter",
+   "zone_name": "GSU Central Core (Gilmer & Hurt Park)",
+   "charge_percentage": 69
+  },
+  {
+   "vehicle_id": 7,
+   "provider_name": "Bird GSU Fleet",
+   "type_name": "e-scooter",
+   "zone_name": "GSU Central Core (Gilmer & Hurt Park)",
+   "charge_percentage": 69
+  },
+  {
+   "vehicle_id": 8,
+   "provider_name": "Bird GSU Fleet",
+   "type_name": "e-scooter",
+   "zone_name": "GSU Piedmont North & Commons",
+   "charge_percentage": 70
+  },
+  {
+   "vehicle_id": 10,
+   "provider_name": "Bird GSU Fleet",
+   "type_name": "e-bike",
+   "zone_name": "GSU Student Center & Rec Hub",
+   "charge_percentage": 58
+  }
+ ],
+ "live": {
+  "fr2": {
+   "before": {
+    "vehicle_id": 4,
+    "provider_name": "Bird GSU Fleet",
+    "type_name": "e-scooter",
+    "status": "available",
+    "battery_id": 4,
+    "charge": 70,
+    "rack": "Gilmer St / Library North Rack"
+   },
+   "row": {
+    "trip_id": 37,
+    "rider_id": 2,
+    "vehicle_id": 4,
+    "start_zone_id": 1,
+    "start_time": "2026-11-30 23:33:00",
+    "trip_status": "active"
+   },
+   "after": {
+    "vehicle_id": 4,
+    "provider_name": "Bird GSU Fleet",
+    "type_name": "e-scooter",
+    "status": "in_use",
+    "battery_id": 4,
+    "charge": 70,
+    "rack": "Gilmer St / Library North Rack"
+   },
+   "sql": "INSERT INTO trip (rider_id, vehicle_id, start_parking_area_id, ..., trip_status)\nVALUES (2, 4, 1, ..., 'active');"
+  },
+  "fr2_blocked": [
+   {
+    "label": "Second rider asks for the same vehicle 4",
+    "rejected": true,
+    "message": "Trip blocked (Rule 3/10): Vehicle 4 is currently in_use."
+   },
+   {
+    "label": "Rider 2 (already riding) asks for vehicle 5",
+    "rejected": true,
+    "message": "duplicate key value violates unique constraint \"idx_one_active_trip_per_rider\""
+   },
+   {
+    "label": "Rent vehicle 3, whose battery is at 14%",
+    "rejected": true,
+    "message": "Trip blocked (Rule 3): Battery 3 is serviceable at 14 percent (minimum 20% required)."
+   }
+  ],
+  "fr3": {
+   "row": {
+    "trip_id": 37,
+    "end_parking_area_id": 2,
+    "end_zone_id": 2,
+    "end_time": "2026-11-30 23:44:00",
+    "distance": 1.1,
+    "end_battery_charge": 64,
+    "trip_status": "completed",
+    "duration_minutes": 11.0
+   },
+   "after": {
+    "vehicle_id": 4,
+    "provider_name": "Bird GSU Fleet",
+    "type_name": "e-scooter",
+    "status": "available",
+    "battery_id": 4,
+    "charge": 64,
+    "rack": "Student Center Courtland Plaza"
+   },
+   "sql": "UPDATE trip SET end_parking_area_id = 2, end_time = start_time + '11 min',\n  distance = 1.10, end_battery_charge = 64, trip_status = 'completed'\nWHERE trip_id = 37;"
+  },
+  "fr5_blocked": [
+   {
+    "label": "Bird technician 2 swaps a Lime vehicle's battery",
+    "rejected": true,
+    "message": "Battery swap blocked (Rule 10): Technician 2 belongs to a different provider."
+   },
+   {
+    "label": "Install Bird battery 6 into Lime vehicle 1",
+    "rejected": true,
+    "message": "Battery swap blocked (Rule 7): Replacement battery 6 must be serviceable and owned by provider 1."
+   }
+  ],
+  "fr5": {
+   "before": {
+    "vehicle_id": 1,
+    "provider_name": "Lime Atlanta",
+    "type_name": "e-scooter",
+    "status": "available",
+    "battery_id": 1,
+    "charge": 55,
+    "rack": "University Commons Piedmont Rack"
+   },
+   "after": {
+    "vehicle_id": 1,
+    "provider_name": "Lime Atlanta",
+    "type_name": "e-scooter",
+    "status": "available",
+    "battery_id": 5,
+    "charge": 100,
+    "rack": "University Commons Piedmont Rack"
+   },
+   "sql": "INSERT INTO battery_swap (vehicle_id, removed_battery_id, installed_battery_id, technician_id)\nVALUES (1, 1, 5, 1);"
+  },
+  "fr6": {
+   "before": {
+    "vehicle_id": 7,
+    "provider_name": "Bird GSU Fleet",
+    "type_name": "e-scooter",
+    "status": "available",
+    "battery_id": 9,
+    "charge": 69,
+    "rack": "Gilmer St / Library North Rack"
+   },
+   "during": {
+    "vehicle_id": 7,
+    "provider_name": "Bird GSU Fleet",
+    "type_name": "e-scooter",
+    "status": "maintenance",
+    "battery_id": 9,
+    "charge": 69,
+    "rack": "Gilmer St / Library North Rack"
+   },
+   "blocked": {
+    "label": "Rent vehicle 7 while its ticket is open",
+    "rejected": true,
+    "message": "Trip blocked (Rule 3/10): Vehicle 7 is currently maintenance."
+   },
+   "after": {
+    "vehicle_id": 7,
+    "provider_name": "Bird GSU Fleet",
+    "type_name": "e-scooter",
+    "status": "available",
+    "battery_id": 9,
+    "charge": 69,
+    "rack": "Gilmer St / Library North Rack"
+   },
+   "ticket_id": 10,
+   "sql": "INSERT INTO maintenance_ticket (vehicle_id, technician_id, issue_description, priority, status)\nVALUES (7, 2, 'Bell missing', 'medium', 'in_progress');\nUPDATE maintenance_ticket SET status = 'closed', completion_time = NOW(),\n  resolution_notes = 'Fitted new bell' WHERE ticket_id = 10;"
+  },
+  "fr7": {
+   "before": {
+    "vehicle_id": 10,
+    "provider_name": "Bird GSU Fleet",
+    "type_name": "e-bike",
+    "status": "available",
+    "battery_id": 12,
+    "charge": 58,
+    "rack": "Student Center Courtland Plaza"
+   },
+   "during": {
+    "vehicle_id": 10,
+    "provider_name": "Bird GSU Fleet",
+    "type_name": "e-bike",
+    "status": "relocating",
+    "battery_id": 12,
+    "charge": 58,
+    "rack": "Student Center Courtland Plaza"
+   },
+   "after": {
+    "vehicle_id": 10,
+    "provider_name": "Bird GSU Fleet",
+    "type_name": "e-bike",
+    "status": "available",
+    "battery_id": 12,
+    "charge": 58,
+    "rack": "University Commons Piedmont Rack"
+   },
+   "sql": "INSERT INTO relocation_task (vehicle_id, origin_area_id, destination_area_id, technician_id, status)\nVALUES (10, 2, 3, 4, 'in_progress');\nUPDATE relocation_task SET status = 'completed', completion_time = NOW() WHERE task_id = 6;"
+  }
+ },
+ "after_rollback": {
+  "provider": 2,
+  "vehicle_type": 2,
+  "service_zone": 3,
+  "parking_area": 3,
+  "rider": 13,
+  "technician": 4,
+  "battery": 15,
+  "vehicle": 10,
+  "trip": 30,
+  "battery_swap": 2,
+  "maintenance_ticket": 8,
+  "relocation_task": 4
+ },
+ "after_rollback_vehicles": [
+  {
+   "vehicle_id": 1,
+   "provider_name": "Lime Atlanta",
+   "type_name": "e-scooter",
+   "status": "available",
+   "battery_id": 1,
+   "charge": 55,
+   "rack": "University Commons Piedmont Rack"
+  },
+  {
+   "vehicle_id": 4,
+   "provider_name": "Bird GSU Fleet",
+   "type_name": "e-scooter",
+   "status": "available",
+   "battery_id": 4,
+   "charge": 70,
+   "rack": "Gilmer St / Library North Rack"
+  },
+  {
+   "vehicle_id": 7,
+   "provider_name": "Bird GSU Fleet",
+   "type_name": "e-scooter",
+   "status": "available",
+   "battery_id": 9,
+   "charge": 69,
+   "rack": "Gilmer St / Library North Rack"
+  },
+  {
+   "vehicle_id": 10,
+   "provider_name": "Bird GSU Fleet",
+   "type_name": "e-bike",
+   "status": "available",
+   "battery_id": 12,
+   "charge": 58,
+   "rack": "Student Center Courtland Plaza"
+  }
+ ],
+ "tests": {
+  "file": "pytest_after_fix_8c4a957.txt",
+  "names": [
+   "TestRentalEligibility::test_19_percent_rejected_20_percent_permitted",
+   "TestRentalEligibility::test_missing_battery_blocks_rental",
+   "TestRentalEligibility::test_unserviceable_battery_blocks_rental[charging]",
+   "TestRentalEligibility::test_unserviceable_battery_blocks_rental[damaged]",
+   "TestRentalEligibility::test_unserviceable_battery_blocks_rental[retired]",
+   "TestRentalEligibility::test_unavailable_vehicle_blocks_rental[maintenance]",
+   "TestRentalEligibility::test_unavailable_vehicle_blocks_rental[relocating]",
+   "TestRentalEligibility::test_unavailable_vehicle_blocks_rental[retired]",
+   "TestRentalEligibility::test_unavailable_vehicle_blocks_rental[in_use]",
+   "TestOverlappingRentals::test_second_rider_cannot_take_vehicle_in_use",
+   "TestOverlappingRentals::test_active_rider_cannot_start_second_trip",
+   "TestOverlappingRentals::test_two_sessions_competing_for_one_vehicle",
+   "TestTripCompletion::test_completion_updates_location_battery_and_status",
+   "TestTripCompletion::test_completion_below_20_percent_sends_vehicle_to_maintenance",
+   "TestTripCompletion::test_end_time_must_follow_start_time",
+   "TestTripCompletion::test_distance_must_be_nonnegative",
+   "TestTripCompletion::test_end_charge_must_be_0_to_100",
+   "TestTripCompletion::test_completion_requires_designated_rack",
+   "TestTripCompletion::test_start_zone_must_match_start_rack",
+   "TestTripCompletion::test_start_zone_is_derived_from_rack_when_omitted",
+   "TestTechnicianProvider::test_maintenance_assignment",
+   "TestTechnicianProvider::test_relocation_assignment",
+   "TestTechnicianProvider::test_battery_swap_assignment",
+   "TestBatterySwap::test_valid_swap_installs_spare_and_restores_availability",
+   "TestBatterySwap::test_removed_battery_must_be_the_installed_one",
+   "TestBatterySwap::test_spare_already_installed_elsewhere_rejected",
+   "TestBatterySwap::test_spare_from_other_provider_rejected",
+   "TestBatterySwap::test_unserviceable_spare_rejected",
+   "TestBatterySwap::test_same_battery_cannot_replace_itself",
+   "TestMaintenanceAndRelocation::test_open_ticket_blocks_rental",
+   "TestMaintenanceAndRelocation::test_vehicle_stays_unavailable_until_last_ticket_closes",
+   "TestMaintenanceAndRelocation::test_closing_ticket_keeps_low_battery_vehicle_unavailable",
+   "TestMaintenanceAndRelocation::test_in_progress_ticket_requires_technician",
+   "TestMaintenanceAndRelocation::test_closed_ticket_requires_completion_time_and_notes",
+   "TestMaintenanceAndRelocation::test_closing_ticket_does_not_release_active_rental",
+   "TestMaintenanceAndRelocation::test_ticket_open_at_trip_end_holds_vehicle_for_maintenance",
+   "TestMaintenanceAndRelocation::test_closing_ticket_does_not_release_retired_vehicle",
+   "TestMaintenanceAndRelocation::test_relocation_completion_moves_vehicle",
+   "TestMaintenanceAndRelocation::test_relocation_needs_different_racks",
+   "TestMaintenanceAndRelocation::test_vehicle_on_trip_cannot_be_relocated",
+   "TestMaintenanceAndRelocation::test_vehicle_being_relocated_cannot_be_rented"
+  ],
+  "summary": "41 passed in 1.47s"
+ },
+ "api": {
+  "/reports/low-battery?threshold=25": [
+   {
+    "provider_name": "Lime Atlanta",
+    "service_zone": "GSU Central Core (Gilmer & Hurt Park)",
+    "vehicle_id": 3,
+    "battery_id": 3,
+    "charge_percentage": 14
+   }
+  ],
+  "/reports/trip-demand": [
+   {
+    "starting_zone": "GSU Piedmont North & Commons",
+    "trip_date": "2026-11-20",
+    "trip_hour": 8,
+    "trip_count": 2,
+    "avg_duration_minutes": 6.07
+   },
+   {
+    "starting_zone": "GSU Piedmont North & Commons",
+    "trip_date": "2026-11-19",
+    "trip_hour": 8,
+    "trip_count": 2,
+    "avg_duration_minutes": 9.83
+   },
+   {
+    "starting_zone": "GSU Piedmont North & Commons",
+    "trip_date": "2026-11-18",
+    "trip_hour": 8,
+    "trip_count": 2,
+    "avg_duration_minutes": 4.86
+   },
+   {
+    "starting_zone": "GSU Piedmont North & Commons",
+    "trip_date": "2026-11-17",
+    "trip_hour": 8,
+    "trip_count": 2,
+    "avg_duration_minutes": 7.6
+   },
+   {
+    "starting_zone": "GSU Piedmont North & Commons",
+    "trip_date": "2026-11-16",
+    "trip_hour": 8,
+    "trip_count": 2,
+    "avg_duration_minutes": 5.91
+   },
+   {
+    "starting_zone": "GSU Piedmont North & Commons",
+    "trip_date": "2026-11-22",
+    "trip_hour": 10,
+    "trip_count": 1,
+    "avg_duration_minutes": 6.08
+   },
+   {
+    "starting_zone": "GSU Central Core (Gilmer & Hurt Park)",
+    "trip_date": "2026-11-22",
+    "trip_hour": 16,
+    "trip_count": 1,
+    "avg_duration_minutes": 19.13
+   },
+   {
+    "starting_zone": "GSU Piedmont North & Commons",
+    "trip_date": "2026-11-21",
+    "trip_hour": 11,
+    "trip_count": 1,
+    "avg_duration_minutes": 4.13
+   },
+   {
+    "starting_zone": "GSU Student Center & Rec Hub",
+    "trip_date": "2026-11-21",
+    "trip_hour": 20,
+    "trip_count": 1,
+    "avg_duration_minutes": 9.28
+   },
+   {
+    "starting_zone": "GSU Student Center & Rec Hub",
+    "trip_date": "2026-11-21",
+    "trip_hour": 14,
+    "trip_count": 1,
+    "avg_duration_minutes": 3.37
+   },
+   {
+    "starting_zone": "GSU Central Core (Gilmer & Hurt Park)",
+    "trip_date": "2026-11-20",
+    "trip_hour": 12,
+    "trip_count": 1,
+    "avg_duration_minutes": 7.23
+   },
+   {
+    "starting_zone": "GSU Student Center & Rec Hub",
+    "trip_date": "2026-11-20",
+    "trip_hour": 15,
+    "trip_count": 1,
+    "avg_duration_minutes": 3.1
+   },
+   {
+    "starting_zone": "GSU Central Core (Gilmer & Hurt Park)",
+    "trip_date": "2026-11-20",
+    "trip_hour": 17,
+    "trip_count": 1,
+    "avg_duration_minutes": 15.55
+   },
+   {
+    "starting_zone": "GSU Central Core (Gilmer & Hurt Park)",
+    "trip_date": "2026-11-19",
+    "trip_hour": 12,
+    "trip_count": 1,
+    "avg_duration_minutes": 4.85
+   },
+   {
+    "starting_zone": "GSU Student Center & Rec Hub",
+    "trip_date": "2026-11-19",
+    "trip_hour": 15,
+    "trip_count": 1,
+    "avg_duration_minutes": 11.58
+   },
+   {
+    "starting_zone": "GSU Central Core (Gilmer & Hurt Park)",
+    "trip_date": "2026-11-19",
+    "trip_hour": 17,
+    "trip_count": 1,
+    "avg_duration_minutes": 6.3
+   },
+   {
+    "starting_zone": "GSU Student Center & Rec Hub",
+    "trip_date": "2026-11-18",
+    "trip_hour": 15,
+    "trip_count": 1,
+    "avg_duration_minutes": 4.48
+   },
+   {
+    "starting_zone": "GSU Central Core (Gilmer & Hurt Park)",
+    "trip_date": "2026-11-18",
+    "trip_hour": 12,
+    "trip_count": 1,
+    "avg_duration_minutes": 5.75
+   },
+   {
+    "starting_zone": "GSU Central Core (Gilmer & Hurt Park)",
+    "trip_date": "2026-11-18",
+    "trip_hour": 17,
+    "trip_count": 1,
+    "avg_duration_minutes": 5.3
+   },
+   {
+    "starting_zone": "GSU Central Core (Gilmer & Hurt Park)",
+    "trip_date": "2026-11-17",
+    "trip_hour": 12,
+    "trip_count": 1,
+    "avg_duration_minutes": 6.67
+   },
+   {
+    "starting_zone": "GSU Student Center & Rec Hub",
+    "trip_date": "2026-11-17",
+    "trip_hour": 15,
+    "trip_count": 1,
+    "avg_duration_minutes": 5.6
+   },
+   {
+    "starting_zone": "GSU Central Core (Gilmer & Hurt Park)",
+    "trip_date": "2026-11-17",
+    "trip_hour": 17,
+    "trip_count": 1,
+    "avg_duration_minutes": 12.62
+   },
+   {
+    "starting_zone": "GSU Student Center & Rec Hub",
+    "trip_date": "2026-11-16",
+    "trip_hour": 15,
+    "trip_count": 1,
+    "avg_duration_minutes": 5.15
+   },
+   {
+    "starting_zone": "GSU Central Core (Gilmer & Hurt Park)",
+    "trip_date": "2026-11-16",
+    "trip_hour": 12,
+    "trip_count": 1,
+    "avg_duration_minutes": 14.02
+   },
+   {
+    "starting_zone": "GSU Central Core (Gilmer & Hurt Park)",
+    "trip_date": "2026-11-16",
+    "trip_hour": 17,
+    "trip_count": 1,
+    "avg_duration_minutes": 3.93
+   }
+  ],
+  "/reports/provider-usage": [
+   {
+    "provider_name": "Bird GSU Fleet",
+    "type_name": "e-scooter",
+    "completed_trips": 11,
+    "total_distance_km": 14.23,
+    "avg_duration_minutes": 6.7
+   },
+   {
+    "provider_name": "Lime Atlanta",
+    "type_name": "e-bike",
+    "completed_trips": 8,
+    "total_distance_km": 10.3,
+    "avg_duration_minutes": 8.02
+   },
+   {
+    "provider_name": "Bird GSU Fleet",
+    "type_name": "e-bike",
+    "completed_trips": 6,
+    "total_distance_km": 7.0,
+    "avg_duration_minutes": 4.94
+   },
+   {
+    "provider_name": "Lime Atlanta",
+    "type_name": "e-scooter",
+    "completed_trips": 5,
+    "total_distance_km": 8.65,
+    "avg_duration_minutes": 11.03
+   }
+  ],
+  "/reports/maintenance-performance": {
+   "summary": [
+    {
+     "provider_name": "Bird GSU Fleet",
+     "priority": "critical",
+     "unresolved_tickets": 1,
+     "avg_open_age_hours": 197.55,
+     "avg_resolution_hours": null
+    },
+    {
+     "provider_name": "Bird GSU Fleet",
+     "priority": "high",
+     "unresolved_tickets": 0,
+     "avg_open_age_hours": null,
+     "avg_resolution_hours": 4.63
+    },
+    {
+     "provider_name": "Lime Atlanta",
+     "priority": "low",
+     "unresolved_tickets": 1,
+     "avg_open_age_hours": 195.55,
+     "avg_resolution_hours": 14.88
+    },
+    {
+     "provider_name": "Lime Atlanta",
+     "priority": "medium",
+     "unresolved_tickets": 1,
+     "avg_open_age_hours": 231.55,
+     "avg_resolution_hours": 6.0
+    }
+   ],
+   "repeat_vehicles": [
+    {
+     "vehicle_id": 2,
+     "provider_name": "Lime Atlanta",
+     "total_tickets": 3
+    }
+   ]
+  },
+  "/reports/relocation-decisions": [
+   {
+    "zone_name": "GSU Student Center & Rec Hub",
+    "departures": 7,
+    "arrivals": 11,
+    "net_flow": 4,
+    "current_available_vehicles": 1
+   },
+   {
+    "zone_name": "GSU Piedmont North & Commons",
+    "departures": 12,
+    "arrivals": 8,
+    "net_flow": -4,
+    "current_available_vehicles": 2
+   },
+   {
+    "zone_name": "GSU Central Core (Gilmer & Hurt Park)",
+    "departures": 11,
+    "arrivals": 11,
+    "net_flow": 0,
+    "current_available_vehicles": 4
+   }
+  ]
+ }
+}

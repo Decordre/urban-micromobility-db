@@ -124,6 +124,18 @@ All changes are in `db/02_triggers.sql`.
   - The foreign-key count is 22. I had first written 21 and corrected it after querying the database.
   - The quoted API error message was reproduced live with a rejected rental of vehicle 3.
 
+### Step 9: Interactive demo page (Nov 30)
+- `docs/project_demo.html` is one self-contained page with four parts:
+  - a 22-chapter numbered walkthrough that plays like a video, about 4 minutes, following the course's demo-video order (§9)
+  - all 28 course requirements with honest statuses (10 done, 14 partly done, 4 to do)
+  - FR1–FR11, each linked to its chapter
+  - live checks against the running API, and links to the report
+- **Evidence is real:**
+  - `scripts/capture_demo_data.py` reads the database.
+  - FR2, FR3, FR5, FR6 and FR7 are executed for real inside one transaction that is rolled back. Table counts and vehicle states are checked identical afterwards.
+  - The script then inlines the results into the page. Re-run it after any data change.
+- The walkthrough is a **rehearsal script, not the graded video**. The course video must show the presenter's face and the live app.
+
 ### Still to do
 - [ ] Decide what counts as "rentable". FR11 counts vehicle 3 (14%) as available but FR1 excludes it.
 - [x] Final data dictionary in `docs/data_dictionary.md`.
