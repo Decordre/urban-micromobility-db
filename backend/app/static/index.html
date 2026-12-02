@@ -3,347 +3,1436 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Atlanta GSU Micromobility Operations (CSC 6710)</title>
-  <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; background: #f4f6f9; color: #1e293b; }
-    header { background: #0039A6; color: white; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; }
-    header h1 { margin: 0; font-size: 1.25rem; }
-    .container { max-width: 1200px; margin: 20px auto; padding: 0 16px; }
-    .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
-    .tab-btn { padding: 10px 18px; border: none; border-radius: 6px; background: #e2e8f0; cursor: pointer; font-weight: 600; }
-    .tab-btn.active { background: #0039A6; color: white; }
-    .panel { display: none; }
-    .panel.active { display: block; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; margin-bottom: 20px; }
-    .card { background: white; padding: 16px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-    .card h3 { margin-top: 0; font-size: 1rem; color: #0039A6; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; }
-    label { display: block; font-size: 0.85rem; font-weight: 600; margin-top: 8px; }
-    input, select, button.action { width: 100%; padding: 8px; margin-top: 4px; border: 1px solid #cbd5e1; border-radius: 5px; box-sizing: border-box; }
-    button.action { background: #0039A6; color: white; border: none; font-weight: 600; cursor: pointer; margin-top: 12px; }
-    button.action:hover { background: #002875; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 8px; }
-    th, td { border: 1px solid #e2e8f0; padding: 8px; text-align: left; }
-    th { background: #f8fafc; }
-    .badge { padding: 3px 8px; border-radius: 12px; font-weight: 600; font-size: 0.75rem; }
-    .available { background: #dcfce7; color: #166534; }
-    .in_use { background: #dbeafe; color: #1e40af; }
-    .maintenance { background: #fee2e2; color: #991b1b; }
-    .relocating { background: #fef9c3; color: #854d0e; }
-    #toast { padding: 12px; border-radius: 6px; margin-bottom: 16px; display: none; font-weight: 600; }
-    .toast-ok { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
-    .toast-err { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
-    pre { background: #0f172a; color: #f8fafc; padding: 12px; border-radius: 6px; overflow-x: auto; font-size: 0.8rem; max-height: 260px; }
-  </style>
+  <title>Atlanta Micromobility Operations — Live Database Console</title>
+  <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body>
-  <header>
-    <h1>GSU Atlanta E-Scooter &amp; E-Bike Operations (FR1 – FR11 Demo)</h1>
-    <button onclick="refreshAll()" style="padding:8px 14px;border:none;border-radius:5px;font-weight:600;cursor:pointer;">Refresh Live DB</button>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Top Bar -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
+    <div class="px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <button onclick="document.getElementById('sidebar').classList.toggle('hidden')" class="md:hidden px-2.5 py-1.5 rounded-lg bg-slate-800 text-xs font-semibold cursor-pointer">
+          Menu
+        </button>
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-blue-600 font-bold text-xs">GSU</span>
+          <div>
+            <span class="font-bold text-sm sm:text-base tracking-tight">Atlanta E-Scooter &amp; E-Bike Operations</span>
+            <span class="hidden lg:inline text-xs text-slate-400 ml-2">PostgreSQL 16 + FastAPI &bull; 12-Table 3NF Production Console</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span class="hidden sm:inline-flex items-center gap-1.5 text-xs bg-emerald-950 text-emerald-300 border border-emerald-800 px-2.5 py-1 rounded-full">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> DB Live
+        </span>
+        <button onclick="refreshAll()" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer">
+          Refresh Data
+        </button>
+        <a href="/docs" target="_blank" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold px-3 py-1.5 rounded-lg">
+          API /docs
+        </a>
+      </div>
+    </div>
   </header>
 
-  <div class="container">
-    <div id="toast"></div>
+  <div class="flex-1 flex min-h-0">
+    <!-- Left Sidebar -->
+    <aside id="sidebar" class="w-64 shrink-0 bg-white border-r border-slate-200 p-4 hidden md:flex md:flex-col justify-between">
+      <div>
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-3 mb-2">Operations</div>
+        <nav class="space-y-1">
+          <button onclick="showSection('overview')" id="tab-overview" class="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold bg-blue-50 text-blue-700 cursor-pointer flex items-center justify-between">
+            <span>Overview &amp; Live Feed</span>
+            <span id="badge-fleet" class="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-800">0</span>
+          </button>
+          <button onclick="showSection('trips')" id="tab-trips" class="w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 cursor-pointer flex items-center justify-between">
+            <span>Trips (FR1–FR3)</span>
+            <span id="badge-trips" class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">0</span>
+          </button>
+          <button onclick="showSection('battery-reloc')" id="tab-battery-reloc" class="w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 cursor-pointer flex items-center justify-between">
+            <span>Batteries &amp; Relocations</span>
+            <span id="badge-reloc" class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">0</span>
+          </button>
+          <button onclick="showSection('maintenance')" id="tab-maintenance" class="w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 cursor-pointer flex items-center justify-between">
+            <span>Maintenance (FR6)</span>
+            <span id="badge-tickets" class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">0</span>
+          </button>
+        </nav>
 
-    <!-- Live Fleet State Table (Always visible to prove DB state changes) -->
-    <div class="card" style="margin-bottom:20px;">
-      <h3>Live Database State: Fleet &amp; Battery Status (Auto-Updates After Every Action)</h3>
-      <div style="overflow-x:auto;">
-        <table id="fleet-table">
-          <thead>
-            <tr>
-              <th>Vehicle ID</th><th>Provider</th><th>Type</th><th>Operational Status</th>
-              <th>Latitude</th><th>Longitude</th><th>Battery ID</th><th>Charge %</th><th>Battery Status</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-3 mt-5 mb-2">Insights &amp; Schema</div>
+        <nav class="space-y-1">
+          <button onclick="showSection('reports')" id="tab-reports" class="w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 cursor-pointer">
+            Analytics Reports (FR8–FR11)
+          </button>
+          <button onclick="showSection('directory')" id="tab-directory" class="w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 cursor-pointer">
+            12-Table Directory
+          </button>
+        </nav>
       </div>
-    </div>
 
-    <div class="tabs">
-      <button class="tab-btn active" onclick="switchTab('rider', this)">1. Rider &amp; Trips (FR1–FR3)</button>
-      <button class="tab-btn" onclick="switchTab('ops', this)">2. Tech &amp; Fleet Ops (FR4–FR7)</button>
-      <button class="tab-btn" onclick="switchTab('reports', this)">3. Analytics &amp; Reports (FR8–FR11)</button>
-    </div>
-
-    <!-- TAB 1: RIDER -->
-    <div id="tab-rider" class="panel active">
-      <div class="grid">
-        <div class="card">
-          <h3>FR1: Search Available Vehicles</h3>
-          <label>Provider ID (Optional)</label><input id="fr1-prov" type="number" placeholder="e.g. 1" />
-          <label>Vehicle Type ID (Optional)</label><input id="fr1-type" type="number" placeholder="e.g. 1" />
-          <label>Service Zone ID (Optional)</label><input id="fr1-zone" type="number" placeholder="e.g. 1" />
-          <button class="action" onclick="runFR1()">Search Available</button>
-          <pre id="fr1-out">Click Search Available...</pre>
-        </div>
-
-        <div class="card">
-          <h3>FR2: Start a Trip (Locks Vehicle &rarr; in_use)</h3>
-          <label>Rider ID</label><input id="fr2-rider" type="number" value="1" />
-          <label>Vehicle ID</label><input id="fr2-veh" type="number" value="1" />
-          <label>Start Parking Area ID</label><input id="fr2-park" type="number" value="1" />
-          <button class="action" onclick="runFR2()">Start Trip</button>
-        </div>
-
-        <div class="card">
-          <h3>FR3: Complete a Trip (Updates Location &amp; Battery)</h3>
-          <label>Active Trip ID</label><input id="fr3-trip" type="number" value="1" />
-          <label>End Parking Area ID</label><input id="fr3-park" type="number" value="2" />
-          <label>Distance (km)</label><input id="fr3-dist" type="number" step="0.1" value="1.5" />
-          <label>Remaining Battery % (&lt;20 flags maintenance)</label><input id="fr3-bat" type="number" value="18" />
-          <button class="action" onclick="runFR3()">Complete Trip</button>
-        </div>
+      <div class="mt-6 pt-4 border-t border-slate-200 px-3 text-xs text-slate-500 space-y-1.5">
+        <div class="font-semibold text-slate-800">Active DB Triggers</div>
+        <ul class="space-y-1 text-[11px] leading-snug">
+          <li>&bull; Blocks rentals &lt; 20% charge</li>
+          <li>&bull; Row-locks active vehicles</li>
+          <li>&bull; Enforces provider technicians</li>
+          <li>&bull; Syncs rack coordinates</li>
+        </ul>
       </div>
-    </div>
+    </aside>
 
-    <!-- TAB 2: OPS -->
-    <div id="tab-ops" class="panel">
-      <div class="grid">
-        <div class="card">
-          <h3>FR4: Identify Low-Battery Vehicles</h3>
-          <label>Threshold %</label><input id="fr4-thresh" type="number" value="25" />
-          <button class="action" onclick="runFR4()">Find Low-Battery Vehicles</button>
-          <pre id="fr4-out">Click to run FR4...</pre>
-        </div>
-
-        <div class="card">
-          <h3>FR5: Record a Battery Replacement</h3>
-          <label>Vehicle ID</label><input id="fr5-veh" type="number" value="1" />
-          <label>Removed Battery ID</label><input id="fr5-rem" type="number" value="1" />
-          <label>Installed Battery ID</label><input id="fr5-ins" type="number" value="5" />
-          <label>Technician ID</label><input id="fr5-tech" type="number" value="1" />
-          <button class="action" onclick="runFR5()">Execute Battery Swap</button>
-        </div>
-
-        <div class="card">
-          <h3>FR6: Manage Maintenance Ticket</h3>
-          <label>Vehicle ID</label><input id="fr6-veh" type="number" value="2" />
-          <label>Technician ID (Optional)</label><input id="fr6-tech" type="number" value="1" />
-          <label>Issue Description</label><input id="fr6-desc" type="text" value="Rear brake cable loose" />
-          <label>Priority</label>
-          <select id="fr6-prio"><option value="high">high</option><option value="critical">critical</option><option value="medium">medium</option><option value="low">low</option></select>
-          <button class="action" onclick="runFR6Create()">Create Ticket</button>
-          <hr />
-          <label>Close Ticket ID</label><input id="fr6-tid" type="number" value="1" />
-          <label>Technician ID</label><input id="fr6-ctech" type="number" value="1" />
-          <label>Resolution Notes</label><input id="fr6-notes" type="text" value="Adjusted brake cable and tested." />
-          <button class="action" onclick="runFR6Close()">Close Ticket</button>
-        </div>
-
-        <div class="card">
-          <h3>FR7: Manage Vehicle Relocation</h3>
-          <label>Vehicle ID</label><input id="fr7-veh" type="number" value="3" />
-          <label>Origin Parking Area ID</label><input id="fr7-orig" type="number" value="1" />
-          <label>Destination Parking Area ID</label><input id="fr7-dest" type="number" value="2" />
-          <label>Technician ID</label><input id="fr7-tech" type="number" value="1" />
-          <button class="action" onclick="runFR7Create()">Start Relocation</button>
-          <hr />
-          <label>Complete Relocation Task ID</label><input id="fr7-task" type="number" value="1" />
-          <button class="action" onclick="runFR7Complete()">Complete Relocation</button>
+    <!-- Main Workspace -->
+    <main class="flex-1 p-4 sm:p-6 space-y-5 overflow-y-auto">
+      <!-- Feedback / Trigger Guardrail Alert -->
+      <div id="alert-wrap" class="hidden">
+        <div id="alert-box" class="px-4 py-3 rounded-xl border text-sm flex items-start justify-between gap-3 shadow-sm">
+          <div>
+            <div id="alert-title" class="font-bold text-xs uppercase tracking-wider mb-0.5"></div>
+            <div id="alert-msg" class="font-medium"></div>
+          </div>
+          <button onclick="document.getElementById('alert-wrap').classList.add('hidden')" class="text-xs font-bold opacity-70 hover:opacity-100 cursor-pointer">✕</button>
         </div>
       </div>
-    </div>
 
-    <!-- TAB 3: ANALYTICS -->
-    <div id="tab-reports" class="panel">
-      <div class="grid">
-        <div class="card">
-          <h3>FR8: Analyse Trip Demand</h3>
-          <button class="action" onclick="fetchReport('/reports/trip-demand', 'fr8-out')">Run FR8 Report</button>
-          <pre id="fr8-out">Click to run FR8...</pre>
+      <!-- KPI Strip -->
+      <section id="kpi-strip" class="grid grid-cols-2 lg:grid-cols-5 gap-3"></section>
+
+      <!-- Global Filter Bar -->
+      <section class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Provider</label>
+            <select id="f-provider" onchange="applyFleetFilters()" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-2 bg-white">
+              <option value="">All Providers</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Vehicle Type</label>
+            <select id="f-type" onchange="applyFleetFilters()" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-2 bg-white">
+              <option value="">All Types</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">GSU Service Zone</label>
+            <select id="f-zone" onchange="applyFleetFilters()" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-2 bg-white">
+              <option value="">All Zones</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Vehicle Status</label>
+            <select id="f-status" onchange="renderVehiclesTable()" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-2 bg-white">
+              <option value="">All Statuses</option>
+              <option value="available">available</option>
+              <option value="in_use">in_use</option>
+              <option value="maintenance">maintenance</option>
+              <option value="relocating">relocating</option>
+              <option value="retired">retired</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Search Across Records</label>
+            <input id="f-search" type="text" oninput="renderAll()" placeholder="Rider, rack, #ID, issue..." class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-2" />
+          </div>
         </div>
-        <div class="card">
-          <h3>FR9: Provider &amp; Vehicle-Type Usage</h3>
-          <button class="action" onclick="fetchReport('/reports/provider-usage', 'fr9-out')">Run FR9 Report</button>
-          <pre id="fr9-out">Click to run FR9...</pre>
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+          <label class="inline-flex items-center gap-2 cursor-pointer">
+            <input id="f-available-only" type="checkbox" onchange="applyFleetFilters()" class="rounded border-slate-300" />
+            <span>Rentable fleet only (<code>GET /vehicles/available</code> — available &amp; serviceable battery &ge; 20%)</span>
+          </label>
+          <button onclick="resetFilters()" class="text-blue-600 hover:underline font-semibold cursor-pointer">Reset All Filters</button>
         </div>
-        <div class="card">
-          <h3>FR10: Maintenance Performance</h3>
-          <button class="action" onclick="fetchReport('/reports/maintenance-performance', 'fr10-out')">Run FR10 Report</button>
-          <pre id="fr10-out">Click to run FR10...</pre>
+      </section>
+
+      <!-- ==================== SECTION 1: OVERVIEW & LIVE FEED ==================== -->
+      <section id="sec-overview" class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+        <!-- Fleet Table -->
+        <div class="xl:col-span-8 bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-base font-bold">Live Fleet Status</h2>
+              <p class="text-xs text-slate-500">Real-time vehicle state, battery level, and assigned GSU parking hub.</p>
+            </div>
+            <span id="veh-count" class="text-xs font-semibold text-slate-500"></span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="text-xs uppercase bg-slate-50 text-slate-500 border-b">
+                <tr>
+                  <th class="py-2.5 px-3">Vehicle</th>
+                  <th class="py-2.5 px-3">Status</th>
+                  <th class="py-2.5 px-3">Battery</th>
+                  <th class="py-2.5 px-3">Hub / Zone</th>
+                  <th class="py-2.5 px-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="vehicles-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
         </div>
-        <div class="card">
-          <h3>FR11: Support Relocation Decisions</h3>
-          <button class="action" onclick="fetchReport('/reports/relocation-decisions', 'fr11-out')">Run FR11 Report</button>
-          <pre id="fr11-out">Click to run FR11...</pre>
+
+        <!-- Live Platform Activity Feed -->
+        <div class="xl:col-span-4 bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-base font-bold">Live Platform Activity</h2>
+              <p class="text-xs text-slate-500">Chronological stream across trips, swaps, repairs &amp; relocations.</p>
+            </div>
+          </div>
+          <div id="activity-feed" class="space-y-3 max-h-[540px] overflow-y-auto pr-1"></div>
         </div>
-      </div>
-    </div>
+      </section>
+
+      <!-- ==================== SECTION 2: TRIPS (FR1–FR3) ==================== -->
+      <section id="sec-trips" class="hidden space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- Start Trip -->
+          <form onsubmit="handleStartTrip(event)" class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold uppercase tracking-wider text-blue-700">Start New Trip (FR2)</h2>
+              <span class="text-[11px] text-slate-400">Trigger checks &ge;20% charge &amp; availability</span>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Rider (Excludes riders with an active trip)</label>
+              <select id="st-rider" required class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Vehicle (Excludes active/unavailable/low-battery)</label>
+              <select id="st-vehicle" required class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Departure Parking Hub</label>
+              <select id="st-rack" required class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white"></select>
+            </div>
+            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold py-2 rounded-lg cursor-pointer">
+              Start Trip
+            </button>
+          </form>
+
+          <!-- Complete Trip -->
+          <form onsubmit="handleCompleteTrip(event)" class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold uppercase tracking-wider text-emerald-700">Complete Active Trip (FR3)</h2>
+              <span class="text-[11px] text-slate-400">Auto-flags maintenance if &lt;20%</span>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Active Trip</label>
+              <select id="ct-trip" onchange="syncEndBatteryFromDistance()" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Arrival Parking Hub</label>
+              <select id="ct-rack" required class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white"></select>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Distance (km)</label>
+                <input id="ct-dist" type="number" step="0.01" min="0" value="1.65" oninput="syncEndBatteryFromDistance()" required class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">End Battery (% — auto or manual override)</label>
+                <input id="ct-bat" type="number" min="0" max="100" value="76" required class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
+              </div>
+            </div>
+            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold py-2 rounded-lg cursor-pointer">
+              Complete Trip
+            </button>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+          <h2 class="text-base font-bold mb-3">Trip History &amp; Active Rides</h2>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="text-xs uppercase bg-slate-50 text-slate-500 border-b">
+                <tr>
+                  <th class="py-2.5 px-3">Trip</th>
+                  <th class="py-2.5 px-3">Rider</th>
+                  <th class="py-2.5 px-3">Vehicle</th>
+                  <th class="py-2.5 px-3">Route</th>
+                  <th class="py-2.5 px-3">Status</th>
+                  <th class="py-2.5 px-3">Distance / End %</th>
+                  <th class="py-2.5 px-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="trips-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== SECTION 3: BATTERIES & RELOCATIONS ==================== -->
+      <section id="sec-battery-reloc" class="hidden space-y-5">
+        <!-- FR4 Low Battery -->
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold">Low-Battery Alert Queue (FR4)</h2>
+              <p class="text-xs text-slate-500">Vehicles below threshold ordered lowest charge first — recharge directly or swap.</p>
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+              <label class="font-semibold text-slate-600">Threshold %:</label>
+              <input id="fr4-threshold" type="number" min="1" max="100" value="30" onchange="loadLowBattery()" class="w-20 border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold" />
+              <button onclick="loadLowBattery()" class="bg-amber-600 hover:bg-amber-700 text-white font-semibold px-3 py-1.5 rounded-lg cursor-pointer">
+                Filter
+              </button>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="text-xs uppercase bg-slate-50 text-slate-500 border-b">
+                <tr>
+                  <th class="py-2 px-3">Vehicle</th>
+                  <th class="py-2 px-3">Provider</th>
+                  <th class="py-2 px-3">Zone</th>
+                  <th class="py-2 px-3">Battery</th>
+                  <th class="py-2 px-3">Charge</th>
+                  <th class="py-2 px-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="lowbat-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Charging Dock -->
+        <form onsubmit="handleChargeBattery(event)" class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-emerald-700">Battery Charging Dock</h2>
+            <span class="text-[11px] text-slate-400">Charge mounted or spare batteries (&ge;80% required for swaps)</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Battery to Recharge (&lt;100%)</label>
+              <select id="ch-battery" required class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Target Charge (%)</label>
+              <input id="ch-pct" type="number" min="20" max="100" value="100" required class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
+            </div>
+          </div>
+          <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-5 py-2 rounded-lg cursor-pointer">
+            Charge Battery
+          </button>
+        </form>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- FR5 Battery Swap -->
+          <form onsubmit="handleBatterySwap(event)" class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold uppercase tracking-wider text-blue-700">Record Battery Swap (FR5)</h2>
+              <span class="text-[11px] text-slate-400">Same-provider &amp; &ge;80% charge check</span>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Vehicle</label>
+              <select id="sw-vehicle" onchange="syncSwapBatteries()" required class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Currently Installed Battery</label>
+              <select id="sw-removed" required class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Replacement Spare Battery (&ge;80% charged)</label>
+              <select id="sw-installed" required class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Technician</label>
+              <select id="sw-tech" required class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white"></select>
+            </div>
+            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold py-2 rounded-lg cursor-pointer">
+              Execute Battery Swap
+            </button>
+          </form>
+
+          <!-- FR7 Relocation -->
+          <form onsubmit="handleCreateRelocation(event)" class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold uppercase tracking-wider text-indigo-700">Create Relocation Task (FR7)</h2>
+              <span class="text-[11px] text-slate-400">Auto-matches rack &amp; provider tech</span>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Vehicle</label>
+              <select id="rl-vehicle" onchange="syncRelocationForm()" required class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white"></select>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Origin Hub (Auto)</label>
+                <select id="rl-origin" required class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-2 bg-white"></select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Destination Hub (Auto)</label>
+                <select id="rl-dest" required class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-2 bg-white"></select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Technician (Same Provider)</label>
+              <select id="rl-tech" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white"></select>
+            </div>
+            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold py-2 rounded-lg cursor-pointer">
+              Dispatch Relocation
+            </button>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+          <h2 class="text-base font-bold mb-3">Relocation Tasks</h2>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="text-xs uppercase bg-slate-50 text-slate-500 border-b">
+                <tr>
+                  <th class="py-2.5 px-3">Task</th>
+                  <th class="py-2.5 px-3">Vehicle</th>
+                  <th class="py-2.5 px-3">Route</th>
+                  <th class="py-2.5 px-3">Technician</th>
+                  <th class="py-2.5 px-3">Status</th>
+                  <th class="py-2.5 px-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="reloc-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== SECTION 4: MAINTENANCE (FR6) ==================== -->
+      <section id="sec-maintenance" class="hidden space-y-5">
+        <form onsubmit="handleCreateTicket(event)" class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-amber-700">Create Maintenance Ticket (FR6)</h2>
+            <span class="text-[11px] text-slate-400">Sets vehicle to maintenance &amp; validates technician provider</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Vehicle</label>
+              <select id="tk-vehicle" required class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Assigned Technician</label>
+              <select id="tk-tech" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Priority</label>
+              <select id="tk-priority" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white">
+                <option value="low">low</option>
+                <option value="medium" selected>medium</option>
+                <option value="high">high</option>
+                <option value="critical">critical</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Issue Description</label>
+            <input id="tk-desc" type="text" required placeholder="e.g., Rear brake caliper alignment needed" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
+          </div>
+          <button type="submit" class="bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-5 py-2 rounded-lg cursor-pointer">
+            Open Maintenance Ticket
+          </button>
+        </form>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+          <h2 class="text-base font-bold mb-3">Maintenance Tickets</h2>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="text-xs uppercase bg-slate-50 text-slate-500 border-b">
+                <tr>
+                  <th class="py-2.5 px-3">Ticket</th>
+                  <th class="py-2.5 px-3">Vehicle</th>
+                  <th class="py-2.5 px-3">Technician</th>
+                  <th class="py-2.5 px-3">Priority / Status</th>
+                  <th class="py-2.5 px-3">Issue &amp; Resolution</th>
+                  <th class="py-2.5 px-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="tickets-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== SECTION 5: ANALYTICS REPORTS (FR8–FR11) ==================== -->
+      <section id="sec-reports" class="hidden space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- FR11 -->
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+            <h2 class="text-base font-bold mb-1">FR11: Zone Flow &amp; Rebalancing Decisions</h2>
+            <p class="text-xs text-slate-500 mb-3">Compares departures vs. arrivals and current available supply per GSU zone.</p>
+            <div id="rep-fr11-bars" class="space-y-3 mb-4"></div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left">
+                <thead class="uppercase bg-slate-50 text-slate-500 border-b">
+                  <tr>
+                    <th class="py-2 px-2.5">Zone</th>
+                    <th class="py-2 px-2.5">Dep</th>
+                    <th class="py-2 px-2.5">Arr</th>
+                    <th class="py-2 px-2.5">Net</th>
+                    <th class="py-2 px-2.5">Avail</th>
+                  </tr>
+                </thead>
+                <tbody id="rep-fr11-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- FR9 -->
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+            <h2 class="text-base font-bold mb-1">FR9: Provider &amp; Vehicle-Type Utilization</h2>
+            <p class="text-xs text-slate-500 mb-3">Completed rides, distance, and duration across Lime &amp; Bird fleets.</p>
+            <div id="rep-fr9-bars" class="space-y-3 mb-4"></div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left">
+                <thead class="uppercase bg-slate-50 text-slate-500 border-b">
+                  <tr>
+                    <th class="py-2 px-2.5">Provider</th>
+                    <th class="py-2 px-2.5">Type</th>
+                    <th class="py-2 px-2.5">Trips</th>
+                    <th class="py-2 px-2.5">Total km</th>
+                    <th class="py-2 px-2.5">Avg Min</th>
+                  </tr>
+                </thead>
+                <tbody id="rep-fr9-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- FR8 -->
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <h2 class="text-base font-bold">FR8: Peak Trip Demand by Zone, Date &amp; Hour</h2>
+                <p class="text-xs text-slate-500">Top demand windows across campus.</p>
+              </div>
+              <select id="rep-fr8-zone" onchange="renderFr8()" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+                <option value="">All Zones</option>
+              </select>
+            </div>
+            <div class="overflow-x-auto max-h-72">
+              <table class="w-full text-xs text-left">
+                <thead class="uppercase bg-slate-50 text-slate-500 border-b sticky top-0">
+                  <tr>
+                    <th class="py-2 px-2.5">Zone</th>
+                    <th class="py-2 px-2.5">Date</th>
+                    <th class="py-2 px-2.5">Hour</th>
+                    <th class="py-2 px-2.5">Trips</th>
+                    <th class="py-2 px-2.5">Avg Min</th>
+                  </tr>
+                </thead>
+                <tbody id="rep-fr8-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- FR10 -->
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3">
+            <div>
+              <h2 class="text-base font-bold">FR10: Maintenance SLA &amp; Repeat-Issue Vehicles</h2>
+              <p class="text-xs text-slate-500">Unresolved ticket backlog, average fix hours, and recurring fault flags.</p>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left">
+                <thead class="uppercase bg-slate-50 text-slate-500 border-b">
+                  <tr>
+                    <th class="py-2 px-2.5">Provider</th>
+                    <th class="py-2 px-2.5">Priority</th>
+                    <th class="py-2 px-2.5">Unresolved</th>
+                    <th class="py-2 px-2.5">Open Age (hr)</th>
+                    <th class="py-2 px-2.5">Avg Fix (hr)</th>
+                  </tr>
+                </thead>
+                <tbody id="rep-fr10-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+            <div id="rep-repeat-box" class="text-xs p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-900"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== SECTION 6: 12-TABLE DIRECTORY ==================== -->
+      <section id="sec-directory" class="hidden space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <!-- Riders -->
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+            <h2 class="text-base font-bold mb-2">Riders Table</h2>
+            <div class="overflow-x-auto max-h-80">
+              <table class="w-full text-xs text-left">
+                <thead class="uppercase bg-slate-50 text-slate-500 border-b">
+                  <tr><th class="py-2 px-2">ID</th><th class="py-2 px-2">Name</th><th class="py-2 px-2">Email</th></tr>
+                </thead>
+                <tbody id="dir-riders" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Batteries -->
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+            <h2 class="text-base font-bold mb-2">Batteries Table</h2>
+            <div class="overflow-x-auto max-h-80">
+              <table class="w-full text-xs text-left">
+                <thead class="uppercase bg-slate-50 text-slate-500 border-b">
+                  <tr><th class="py-2 px-2">ID</th><th class="py-2 px-2">Provider</th><th class="py-2 px-2">Charge</th><th class="py-2 px-2">Status</th><th class="py-2 px-2 text-right">Action</th></tr>
+                </thead>
+                <tbody id="dir-batteries" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Zones & Parking Areas -->
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+            <h2 class="text-base font-bold mb-2">Zones &amp; Parking Racks</h2>
+            <div class="overflow-x-auto max-h-80">
+              <table class="w-full text-xs text-left">
+                <thead class="uppercase bg-slate-50 text-slate-500 border-b">
+                  <tr><th class="py-2 px-2">Rack</th><th class="py-2 px-2">Zone</th><th class="py-2 px-2">Coords</th></tr>
+                </thead>
+                <tbody id="dir-racks" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
   </div>
 
   <script>
-    function showToast(msg, ok = true) {
-      const t = document.getElementById("toast");
-      t.textContent = msg;
-      t.className = ok ? "toast-ok" : "toast-err";
-      t.style.display = "block";
+    let refData = {
+      providers: [], vehicle_types: [], zones: [], parking_areas: [],
+      riders: [], technicians: [], batteries: [], trips: [], tickets: [], relocations: []
+    };
+    let vehicles = [];
+    let fr8Cache = [];
+
+    const STATUS_STYLES = {
+      available: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+      in_use: 'bg-blue-100 text-blue-800 border-blue-200',
+      maintenance: 'bg-amber-100 text-amber-800 border-amber-200',
+      relocating: 'bg-indigo-100 text-indigo-800 border-indigo-200',
+      retired: 'bg-slate-200 text-slate-700 border-slate-300',
+      active: 'bg-blue-100 text-blue-800 border-blue-200',
+      completed: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+      open: 'bg-rose-100 text-rose-800 border-rose-200',
+      in_progress: 'bg-amber-100 text-amber-800 border-amber-200',
+      closed: 'bg-slate-100 text-slate-700 border-slate-200'
+    };
+
+    function badge(status) {
+      const cls = STATUS_STYLES[status] || 'bg-slate-100 text-slate-700 border-slate-200';
+      return `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${cls}">${status}</span>`;
     }
 
-    function switchTab(name, btn) {
-      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
-      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-      document.getElementById("tab-" + name).classList.add("active");
-      btn.classList.add("active");
+    function showAlert(msg, isError = false) {
+      const wrap = document.getElementById('alert-wrap');
+      const box = document.getElementById('alert-box');
+      const title = document.getElementById('alert-title');
+      document.getElementById('alert-msg').textContent = msg;
+      title.textContent = isError ? 'Database Rule / Trigger Guardrail Enforced' : 'Database Transaction Committed';
+      box.className = `px-4 py-3 rounded-xl border text-sm flex items-start justify-between gap-3 shadow-sm ${
+        isError ? 'bg-rose-50 text-rose-900 border-rose-300' : 'bg-emerald-50 text-emerald-900 border-emerald-300'
+      }`;
+      wrap.classList.remove('hidden');
     }
 
-    async function apiCall(url, options = {}) {
-      const res = await fetch(url, { headers: { "Content-Type": "application/json" }, ...options });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || "Request failed");
+    function showSection(name) {
+      ['overview', 'trips', 'battery-reloc', 'maintenance', 'reports', 'directory'].forEach(s => {
+        document.getElementById(`sec-${s}`).classList.toggle('hidden', s !== name);
+        const btn = document.getElementById(`tab-${s}`);
+        if (!btn) return;
+        const isActive = s === name;
+        btn.className = isActive
+          ? 'w-full text-left px-3 py-2 rounded-lg text-sm font-semibold bg-blue-50 text-blue-700 cursor-pointer flex items-center justify-between'
+          : 'w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 cursor-pointer flex items-center justify-between';
+      });
+      if (name === 'reports') loadReports();
+      if (name === 'battery-reloc') loadLowBattery();
+    }
+
+    async function api(url, opts = {}) {
+      const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...opts });
+      let data = null;
+      try { data = await res.json(); } catch (_) {}
+      if (!res.ok) {
+        const detail = Array.isArray(data?.detail) ? data.detail.map(d => d.msg).join('; ') : data?.detail;
+        throw new Error(detail || `HTTP ${res.status}`);
+      }
       return data;
+    }
+
+    const riderName = id => refData.riders.find(r => r.rider_id === id)?.name || `Rider #${id}`;
+    const techName = id => {
+      if (!id) return 'Unassigned';
+      const t = refData.technicians.find(x => x.technician_id === id);
+      const p = t ? refData.providers.find(pr => pr.provider_id === t.provider_id)?.provider_name : '';
+      return t ? `${t.name} (${p})` : `Tech #${id}`;
+    };
+    const rackName = id => refData.parking_areas.find(p => p.parking_area_id === id)?.name || `Rack #${id}`;
+    const zoneName = id => refData.zones.find(z => z.zone_id === id)?.zone_name || `Zone #${id}`;
+    const providerName = id => refData.providers.find(p => p.provider_id === id)?.provider_name || `Provider #${id}`;
+    const vehicleLabel = id => {
+      const v = vehicles.find(x => x.vehicle_id === id);
+      return v ? `#${v.vehicle_id} ${v.provider_name} ${v.type_name}` : `Vehicle #${id}`;
+    };
+
+    function timeAgo(ts) {
+      if (!ts) return '';
+      const diffSec = Math.max(1, Math.floor((Date.now() - new Date(ts).getTime()) / 1000));
+      if (diffSec < 60) return `${diffSec}s ago`;
+      if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+      if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+      return `${Math.floor(diffSec / 86400)}d ago`;
+    }
+
+    function fillSelect(id, items, getValue, getLabel, includeAll = false, allLabel = 'All') {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const prev = el.value;
+      const head = includeAll ? `<option value="">${allLabel}</option>` : '';
+      el.innerHTML = head + items.map(x => `<option value="${getValue(x)}">${getLabel(x)}</option>`).join('');
+      if (prev && [...el.options].some(o => o.value === prev)) el.value = prev;
+    }
+
+    function syncEndBatteryFromDistance() {
+      const tripId = Number(document.getElementById('ct-trip').value);
+      const dist = Math.max(0, Number(document.getElementById('ct-dist').value) || 0);
+      const trip = (refData.trips || []).find(t => Number(t.trip_id) === tripId);
+      if (!trip) return;
+
+      const veh = vehicles.find(v => Number(v.vehicle_id) === Number(trip.vehicle_id));
+      const startCharge = Number(veh?.charge_percentage ?? 100);
+      const isEBike = String(veh?.type_name || '').toLowerCase().includes('bike');
+      const drainPerKm = isEBike ? 6 : 8;
+      const usedCharge = Math.round(dist * drainPerKm);
+      const estimatedEnd = Math.max(0, Math.min(startCharge, startCharge - usedCharge));
+
+      document.getElementById('ct-bat').value = String(estimatedEnd);
+    }
+
+    function syncRelocationForm() {
+      const vid = Number(document.getElementById('rl-vehicle').value);
+      const veh = vehicles.find(v => Number(v.vehicle_id) === vid);
+      if (!veh) return;
+
+      if (veh.parking_area_id) {
+        document.getElementById('rl-origin').value = String(veh.parking_area_id);
+      }
+
+      const originId = Number(document.getElementById('rl-origin').value);
+      const candidates = refData.parking_areas
+        .filter(p => Number(p.parking_area_id) !== originId)
+        .map(p => {
+          const count = vehicles.filter(
+            v => v.operational_status === 'available' && Number(v.parking_area_id) === Number(p.parking_area_id)
+          ).length;
+          return { area: p, count };
+        })
+        .sort((a, b) => a.count - b.count);
+
+      if (candidates.length > 0) {
+        document.getElementById('rl-dest').value = String(candidates[0].area.parking_area_id);
+      }
+
+      const matchingTechs = refData.technicians.filter(
+        t => Number(t.provider_id) === Number(veh.provider_id)
+      );
+      fillSelect(
+        'rl-tech',
+        matchingTechs,
+        t => t.technician_id,
+        t => `${t.name} — ${providerName(t.provider_id)}`
+      );
+    }
+
+    function populateDropdowns() {
+      fillSelect('f-provider', refData.providers, p => p.provider_id, p => p.provider_name, true, 'All Providers');
+      fillSelect('f-type', refData.vehicle_types, t => t.type_id, t => t.type_name, true, 'All Types');
+      fillSelect('f-zone', refData.zones, z => z.zone_id, z => z.zone_name, true, 'All Zones');
+      fillSelect('rep-fr8-zone', refData.zones, z => z.zone_name, z => z.zone_name, true, 'All Zones');
+
+      // Exclude riders and vehicles currently on an active trip from Start New Trip dropdowns
+      const activeTrips = (refData.trips || []).filter(t => t.trip_status === 'active');
+      const busyRiderIds = new Set(activeTrips.map(t => Number(t.rider_id)));
+      const busyVehicleIds = new Set(activeTrips.map(t => Number(t.vehicle_id)));
+
+      const availableRiders = (refData.riders || []).filter(r => !busyRiderIds.has(Number(r.rider_id)));
+      const selectableVehicles = vehicles.filter(
+        v =>
+          !busyVehicleIds.has(Number(v.vehicle_id)) &&
+          v.operational_status === 'available' &&
+          (v.charge_percentage == null || Number(v.charge_percentage) >= 20)
+      );
+
+      fillSelect('st-rider', availableRiders, r => r.rider_id, r => `${r.name} (#${r.rider_id})`);
+      fillSelect('st-rack', refData.parking_areas, p => p.parking_area_id, p => `${p.name} (${zoneName(p.zone_id)})`);
+      fillSelect('ct-rack', refData.parking_areas, p => p.parking_area_id, p => `${p.name} (${zoneName(p.zone_id)})`);
+      fillSelect('rl-origin', refData.parking_areas, p => p.parking_area_id, p => `${p.name}`);
+      fillSelect('rl-dest', refData.parking_areas, p => p.parking_area_id, p => `${p.name}`);
+      if (refData.parking_areas.length > 1 && !document.getElementById('rl-dest').value) {
+        document.getElementById('rl-dest').selectedIndex = 1;
+      }
+
+      fillSelect('sw-tech', refData.technicians, t => t.technician_id, t => `${t.name} — ${providerName(t.provider_id)}`);
+      fillSelect('rl-tech', refData.technicians, t => t.technician_id, t => `${t.name} — ${providerName(t.provider_id)}`);
+      fillSelect('tk-tech', refData.technicians, t => t.technician_id, t => `${t.name} — ${providerName(t.provider_id)}`);
+
+      const vOpt = v => `#${v.vehicle_id} ${v.provider_name} ${v.type_name} [${v.operational_status}, ${v.charge_percentage ?? '-'}%]`;
+      fillSelect('st-vehicle', selectableVehicles, v => v.vehicle_id, vOpt);
+      fillSelect('sw-vehicle', vehicles, v => v.vehicle_id, vOpt);
+      fillSelect('rl-vehicle', vehicles, v => v.vehicle_id, vOpt);
+      fillSelect('tk-vehicle', vehicles, v => v.vehicle_id, vOpt);
+
+      fillSelect('ct-trip', activeTrips, t => t.trip_id, t => `Trip #${t.trip_id} — ${vehicleLabel(t.vehicle_id)} (${riderName(t.rider_id)})`);
+      syncEndBatteryFromDistance();
+
+      const chargeableBats = refData.batteries.filter(
+        b => b.service_status !== 'retired' && Number(b.charge_percentage) < 100
+      );
+      fillSelect(
+        'ch-battery',
+        chargeableBats,
+        b => b.battery_id,
+        b => {
+          const host = vehicles.find(v => Number(v.battery_id) === Number(b.battery_id));
+          const loc = host ? `Vehicle #${host.vehicle_id}` : `Unmounted Spare`;
+          return `Battery #${b.battery_id} — ${providerName(b.provider_id)} (${b.charge_percentage}%, ${loc})`;
+        }
+      );
+
+      syncSwapBatteries();
+      syncRelocationForm();
+    }
+
+    function syncSwapBatteries() {
+      const vid = Number(document.getElementById('sw-vehicle').value);
+      const veh = vehicles.find(v => Number(v.vehicle_id) === vid);
+      const mountedIds = new Set(vehicles.map(v => v.battery_id).filter(Boolean));
+
+      const currentBats = refData.batteries.filter(b => veh && Number(b.battery_id) === Number(veh.battery_id));
+      fillSelect('sw-removed', currentBats, b => b.battery_id, b => `Battery #${b.battery_id} (${b.charge_percentage}%, ${b.service_status})`);
+
+      const chargedSpares = refData.batteries.filter(
+        b =>
+          !mountedIds.has(b.battery_id) &&
+          b.service_status === 'serviceable' &&
+          Number(b.charge_percentage) >= 80 &&
+          (!veh || Number(b.provider_id) === Number(veh.provider_id))
+      );
+      fillSelect(
+        'sw-installed',
+        chargedSpares,
+        b => b.battery_id,
+        b => `Battery #${b.battery_id} — ${providerName(b.provider_id)} (${b.charge_percentage}%)`
+      );
+    }
+
+    async function handleChargeBattery(e) {
+      e.preventDefault();
+      const batteryId = Number(document.getElementById('ch-battery').value);
+      const pct = Number(document.getElementById('ch-pct').value) || 100;
+      if (!batteryId) return showAlert('No battery available to charge.', true);
+      try {
+        await api(`/batteries/${batteryId}/charge`, {
+          method: 'PATCH',
+          body: JSON.stringify({ charge_percentage: pct })
+        });
+        showAlert(`Charged Battery #${batteryId} to ${pct}% and marked serviceable.`);
+        await refreshAll();
+        await loadLowBattery();
+      } catch (err) {
+        showAlert(err.message, true);
+      }
+    }
+
+    async function quickChargeBattery(batteryId) {
+      try {
+        await api(`/batteries/${batteryId}/charge`, {
+          method: 'PATCH',
+          body: JSON.stringify({ charge_percentage: 100 })
+        });
+        showAlert(`Charged Battery #${batteryId} to 100% and marked serviceable.`);
+        await refreshAll();
+        await loadLowBattery();
+      } catch (err) {
+        showAlert(err.message, true);
+      }
+    }
+
+    async function applyFleetFilters() {
+      const onlyAvail = document.getElementById('f-available-only').checked;
+      const params = new URLSearchParams();
+      if (document.getElementById('f-provider').value) params.append('provider_id', document.getElementById('f-provider').value);
+      if (document.getElementById('f-type').value) params.append('type_id', document.getElementById('f-type').value);
+      if (document.getElementById('f-zone').value) params.append('zone_id', document.getElementById('f-zone').value);
+
+      const url = onlyAvail ? `/vehicles/available?${params.toString()}` : `/vehicles/all?${params.toString()}`;
+      vehicles = await api(url);
+      renderAll();
+    }
+
+    function resetFilters() {
+      document.getElementById('f-provider').value = '';
+      document.getElementById('f-type').value = '';
+      document.getElementById('f-zone').value = '';
+      document.getElementById('f-status').value = '';
+      document.getElementById('f-search').value = '';
+      document.getElementById('f-available-only').checked = false;
+      applyFleetFilters();
+    }
+
+    function matchesGlobalFilters({ providerNameVal, zoneIdVal, searchBlob }) {
+      const fProv = document.getElementById('f-provider').value;
+      const fZone = document.getElementById('f-zone').value;
+      const q = document.getElementById('f-search').value.trim().toLowerCase();
+
+      if (fProv && providerNameVal) {
+        const targetProv = providerName(Number(fProv));
+        if (providerNameVal !== targetProv) return false;
+      }
+      if (fZone && zoneIdVal != null && Number(zoneIdVal) !== Number(fZone)) return false;
+      if (q && !String(searchBlob || '').toLowerCase().includes(q)) return false;
+      return true;
+    }
+
+    function renderKpis() {
+      const activeTrips = refData.trips.filter(t => t.trip_status === 'active').length;
+      const completedTrips = refData.trips.filter(t => t.trip_status === 'completed').length;
+      const openTickets = refData.tickets.filter(t => t.status !== 'closed').length;
+      const activeRelocs = refData.relocations.filter(r => r.status === 'pending' || r.status === 'in_progress').length;
+      const rentable = vehicles.filter(v => v.operational_status === 'available' && (v.charge_percentage ?? 0) >= 20).length;
+
+      document.getElementById('badge-fleet').textContent = vehicles.length;
+      document.getElementById('badge-trips').textContent = refData.trips.length;
+      document.getElementById('badge-reloc').textContent = refData.relocations.length;
+      document.getElementById('badge-tickets').textContent = openTickets;
+
+      const cards = [
+        { label: 'Total Fleet', val: vehicles.length, sub: `${rentable} ready to rent` },
+        { label: 'Active Rides', val: activeTrips, sub: `${completedTrips} completed trips` },
+        { label: 'Riders & Techs', val: `${refData.riders.length} / ${refData.technicians.length}`, sub: `${refData.batteries.length} tracked batteries` },
+        { label: 'Open Tickets', val: openTickets, sub: `${refData.tickets.length} total maintenance logs` },
+        { label: 'Active Relocations', val: activeRelocs, sub: `${refData.zones.length} GSU zones` }
+      ];
+
+      document.getElementById('kpi-strip').innerHTML = cards.map(c => `
+        <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+          <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">${c.label}</div>
+          <div class="text-xl font-extrabold text-slate-900 mt-0.5">${c.val}</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">${c.sub}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderVehiclesTable() {
+      const st = document.getElementById('f-status').value;
+      const list = vehicles.filter(v => {
+        if (st && v.operational_status !== st) return false;
+        return matchesGlobalFilters({
+          providerNameVal: v.provider_name,
+          zoneIdVal: v.zone_id,
+          searchBlob: `#${v.vehicle_id} ${v.provider_name} ${v.type_name} ${v.operational_status} ${v.rack_name || ''} ${v.zone_name || ''}`
+        });
+      });
+      document.getElementById('veh-count').textContent = `Showing ${list.length} of ${vehicles.length}`;
+
+      document.getElementById('vehicles-tbody').innerHTML = list.length
+        ? list.map(v => {
+          const pct = v.charge_percentage ?? 0;
+          const barColor = pct >= 60 ? 'bg-emerald-500' : (pct >= 20 ? 'bg-amber-500' : 'bg-rose-500');
+          return `
+            <tr class="hover:bg-slate-50/70">
+              <td class="py-2.5 px-3">
+                <div class="font-bold text-slate-900">#${v.vehicle_id} &bull; ${v.provider_name}</div>
+                <div class="text-xs text-slate-500">${v.type_name}</div>
+              </td>
+              <td class="py-2.5 px-3">${badge(v.operational_status)}</td>
+              <td class="py-2.5 px-3">
+                <div class="flex items-center gap-2">
+                  <div class="w-16 h-2 bg-slate-200 rounded-full overflow-hidden">
+                    <div class="${barColor} h-full" style="width:${pct}%"></div>
+                  </div>
+                  <span class="text-xs font-semibold">${pct}%</span>
+                </div>
+              </td>
+              <td class="py-2.5 px-3">
+                <div class="text-xs font-medium text-slate-800">${v.rack_name || 'In Transit'}</div>
+                <div class="text-[11px] text-slate-500">${v.zone_name || `${Number(v.current_latitude).toFixed(4)}, ${Number(v.current_longitude).toFixed(4)}`}</div>
+              </td>
+              <td class="py-2.5 px-3 text-right">
+                <button onclick="deleteItem('vehicles', ${v.vehicle_id})" class="text-xs font-semibold text-rose-600 hover:underline cursor-pointer">
+                  Remove
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('')
+        : `<tr><td colspan="5" class="py-5 px-3 text-center text-slate-500">No vehicles match the active filters.</td></tr>`;
+    }
+
+    function renderTripsTable() {
+      const list = refData.trips.filter(t => {
+        const veh = vehicles.find(v => v.vehicle_id === t.vehicle_id);
+        return matchesGlobalFilters({
+          providerNameVal: veh?.provider_name,
+          zoneIdVal: t.start_zone_id,
+          searchBlob: `#${t.trip_id} ${riderName(t.rider_id)} ${vehicleLabel(t.vehicle_id)} ${rackName(t.start_parking_area_id)} ${t.trip_status}`
+        });
+      });
+
+      document.getElementById('trips-tbody').innerHTML = list.length
+        ? list.map(t => `
+          <tr class="hover:bg-slate-50/70">
+            <td class="py-2.5 px-3 font-mono font-semibold">#${t.trip_id}</td>
+            <td class="py-2.5 px-3 text-xs font-medium">${riderName(t.rider_id)}</td>
+            <td class="py-2.5 px-3 text-xs">${vehicleLabel(t.vehicle_id)}</td>
+            <td class="py-2.5 px-3 text-xs text-slate-600">
+              ${rackName(t.start_parking_area_id).split('/')[0]} &rarr; ${t.end_parking_area_id ? rackName(t.end_parking_area_id).split('/')[0] : 'En route'}
+            </td>
+            <td class="py-2.5 px-3">${badge(t.trip_status)}</td>
+            <td class="py-2.5 px-3 text-xs">${t.distance != null ? `${t.distance} km (${t.end_battery_charge ?? '-'}%)` : 'In progress'}</td>
+            <td class="py-2.5 px-3 text-right space-x-2">
+              ${t.trip_status === 'active'
+                ? `<button onclick="quickCompleteTrip(${t.trip_id})" class="text-xs font-semibold text-emerald-700 hover:underline cursor-pointer">Complete</button>`
+                : ''}
+              <button onclick="deleteItem('trips', ${t.trip_id})" class="text-xs font-semibold text-rose-600 hover:underline cursor-pointer">
+                Remove
+              </button>
+            </td>
+          </tr>
+        `).join('')
+        : `<tr><td colspan="7" class="py-5 px-3 text-center text-slate-500">No trips match the active filters.</td></tr>`;
+    }
+
+    function renderTicketsTable() {
+      const list = refData.tickets.filter(t => {
+        const veh = vehicles.find(v => v.vehicle_id === t.vehicle_id);
+        return matchesGlobalFilters({
+          providerNameVal: veh?.provider_name,
+          zoneIdVal: veh?.zone_id,
+          searchBlob: `#${t.ticket_id} ${vehicleLabel(t.vehicle_id)} ${techName(t.technician_id)} ${t.priority} ${t.status} ${t.issue_description}`
+        });
+      });
+
+      document.getElementById('tickets-tbody').innerHTML = list.length
+        ? list.map(t => `
+          <tr class="hover:bg-slate-50/70">
+            <td class="py-2.5 px-3 font-mono font-semibold">#${t.ticket_id}</td>
+            <td class="py-2.5 px-3 text-xs">${vehicleLabel(t.vehicle_id)}</td>
+            <td class="py-2.5 px-3 text-xs">${techName(t.technician_id)}</td>
+            <td class="py-2.5 px-3 space-x-1">
+              <span class="uppercase text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100">${t.priority}</span>
+              ${badge(t.status)}
+            </td>
+            <td class="py-2.5 px-3 text-xs">
+              <div class="font-medium text-slate-800">${t.issue_description}</div>
+              ${t.resolution_notes ? `<div class="text-emerald-700 mt-0.5">Fix: ${t.resolution_notes}</div>` : ''}
+            </td>
+            <td class="py-2.5 px-3 text-right space-x-2">
+              ${t.status !== 'closed'
+                ? `<button onclick="closeTicket(${t.ticket_id}, ${t.technician_id || 'null'})" class="text-xs font-semibold text-emerald-700 hover:underline cursor-pointer">Close</button>`
+                : ''}
+              <button onclick="deleteItem('maintenance-tickets', ${t.ticket_id})" class="text-xs font-semibold text-rose-600 hover:underline cursor-pointer">
+                Remove
+              </button>
+            </td>
+          </tr>
+        `).join('')
+        : `<tr><td colspan="6" class="py-5 px-3 text-center text-slate-500">No tickets match the active filters.</td></tr>`;
+    }
+
+    function renderRelocationsTable() {
+      const list = refData.relocations.filter(r => {
+        const veh = vehicles.find(v => v.vehicle_id === r.vehicle_id);
+        return matchesGlobalFilters({
+          providerNameVal: veh?.provider_name,
+          zoneIdVal: veh?.zone_id,
+          searchBlob: `#${r.task_id} ${vehicleLabel(r.vehicle_id)} ${rackName(r.origin_area_id)} ${rackName(r.destination_area_id)} ${r.status}`
+        });
+      });
+
+      document.getElementById('reloc-tbody').innerHTML = list.length
+        ? list.map(r => `
+          <tr class="hover:bg-slate-50/70">
+            <td class="py-2.5 px-3 font-mono font-semibold">#${r.task_id}</td>
+            <td class="py-2.5 px-3 text-xs">${vehicleLabel(r.vehicle_id)}</td>
+            <td class="py-2.5 px-3 text-xs">${rackName(r.origin_area_id).split('/')[0]} &rarr; ${rackName(r.destination_area_id).split('/')[0]}</td>
+            <td class="py-2.5 px-3 text-xs">${techName(r.technician_id)}</td>
+            <td class="py-2.5 px-3">${badge(r.status)}</td>
+            <td class="py-2.5 px-3 text-right">
+              ${(r.status === 'pending' || r.status === 'in_progress')
+                ? `<button onclick="completeReloc(${r.task_id})" class="text-xs font-semibold text-indigo-700 hover:underline cursor-pointer">Complete</button>`
+                : '<span class="text-xs text-slate-400">Done</span>'}
+            </td>
+          </tr>
+        `).join('')
+        : `<tr><td colspan="6" class="py-5 px-3 text-center text-slate-500">No relocation tasks match the active filters.</td></tr>`;
+    }
+
+    function renderActivityFeed() {
+      const events = [];
+
+      refData.trips.forEach(t => {
+        events.push({
+          ts: t.end_time || t.start_time,
+          tag: t.trip_status === 'active' ? 'RIDE LIVE' : 'RIDE DONE',
+          color: t.trip_status === 'active' ? 'bg-blue-100 text-blue-800' : 'bg-emerald-100 text-emerald-800',
+          title: `${riderName(t.rider_id)} ${t.trip_status === 'active' ? 'unlocked' : 'completed ride on'} ${vehicleLabel(t.vehicle_id)}`,
+          detail: t.trip_status === 'active'
+            ? `Departed ${rackName(t.start_parking_area_id)}`
+            : `${t.distance} km &rarr; ${rackName(t.end_parking_area_id)} (${t.end_battery_charge}% battery)`
+        });
+      });
+
+      refData.tickets.forEach(tk => {
+        events.push({
+          ts: tk.completion_time || tk.opening_time,
+          tag: tk.status === 'closed' ? 'REPAIRED' : 'TICKET',
+          color: tk.status === 'closed' ? 'bg-slate-200 text-slate-800' : 'bg-amber-100 text-amber-800',
+          title: `Ticket #${tk.ticket_id} (${tk.priority}) on ${vehicleLabel(tk.vehicle_id)}`,
+          detail: tk.issue_description
+        });
+      });
+
+      refData.relocations.forEach(rl => {
+        events.push({
+          ts: rl.completion_time || rl.creation_time,
+          tag: 'RELOCATE',
+          color: 'bg-indigo-100 text-indigo-800',
+          title: `${vehicleLabel(rl.vehicle_id)} (${rl.status})`,
+          detail: `${rackName(rl.origin_area_id).split('/')[0]} &rarr; ${rackName(rl.destination_area_id).split('/')[0]}`
+        });
+      });
+
+      events.sort((a, b) => new Date(b.ts || 0) - new Date(a.ts || 0));
+
+      document.getElementById('activity-feed').innerHTML = events.slice(0, 14).map(ev => `
+        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200/80">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded ${ev.color}">${ev.tag}</span>
+            <span class="text-[11px] text-slate-400">${timeAgo(ev.ts)}</span>
+          </div>
+          <div class="text-xs font-semibold text-slate-800">${ev.title}</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">${ev.detail}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderDirectory() {
+      document.getElementById('dir-riders').innerHTML = refData.riders.map(r => `
+        <tr><td class="py-1.5 px-2 font-mono">#${r.rider_id}</td><td class="py-1.5 px-2 font-medium">${r.name}</td><td class="py-1.5 px-2 text-slate-500">${r.email_address}</td></tr>
+      `).join('');
+
+      const mountedIds = new Set(vehicles.map(v => v.battery_id).filter(Boolean));
+      document.getElementById('dir-batteries').innerHTML = refData.batteries.map(b => {
+        const canCharge = !mountedIds.has(b.battery_id) && b.service_status !== 'retired' && Number(b.charge_percentage) < 100;
+        return `
+          <tr>
+            <td class="py-1.5 px-2 font-mono">#${b.battery_id}</td>
+            <td class="py-1.5 px-2">${providerName(b.provider_id)}</td>
+            <td class="py-1.5 px-2 font-semibold">${b.charge_percentage}%</td>
+            <td class="py-1.5 px-2">${b.service_status}</td>
+            <td class="py-1.5 px-2 text-right">
+              ${canCharge
+                ? `<button onclick="quickChargeBattery(${b.battery_id})" class="text-xs font-semibold text-emerald-700 hover:underline cursor-pointer">Charge 100%</button>`
+                : '<span class="text-slate-400">—</span>'}
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('dir-racks').innerHTML = refData.parking_areas.map(p => `
+        <tr><td class="py-1.5 px-2 font-medium">${p.name}</td><td class="py-1.5 px-2 text-slate-500">${zoneName(p.zone_id)}</td><td class="py-1.5 px-2 font-mono text-[11px]">${Number(p.center_latitude).toFixed(4)}, ${Number(p.center_longitude).toFixed(4)}</td></tr>
+      `).join('');
+    }
+
+    function renderAll() {
+      renderVehiclesTable();
+      renderTripsTable();
+      renderTicketsTable();
+      renderRelocationsTable();
+      renderActivityFeed();
+      renderDirectory();
+      renderKpis();
+    }
+
+    async function handleStartTrip(e) {
+      e.preventDefault();
+      try {
+        const res = await api('/trips/start', {
+          method: 'POST',
+          body: JSON.stringify({
+            rider_id: Number(document.getElementById('st-rider').value),
+            vehicle_id: Number(document.getElementById('st-vehicle').value),
+            start_parking_area_id: Number(document.getElementById('st-rack').value)
+          })
+        });
+        showAlert(`Started Trip #${res.trip_id} on Vehicle #${res.vehicle_id}.`);
+        await refreshAll();
+      } catch (err) {
+        showAlert(err.message, true);
+      }
+    }
+
+    async function handleCompleteTrip(e) {
+      e.preventDefault();
+      const tripId = Number(document.getElementById('ct-trip').value);
+      if (!tripId) return showAlert('No active trip selected.', true);
+      try {
+        await api(`/trips/${tripId}/complete`, {
+          method: 'PATCH',
+          body: JSON.stringify({
+            end_parking_area_id: Number(document.getElementById('ct-rack').value),
+            distance: Number(document.getElementById('ct-dist').value),
+            end_battery_charge: Number(document.getElementById('ct-bat').value)
+          })
+        });
+        showAlert(`Completed Trip #${tripId} and updated vehicle coordinates & battery.`);
+        await refreshAll();
+      } catch (err) {
+        showAlert(err.message, true);
+      }
+    }
+
+    async function quickCompleteTrip(tripId) {
+      const rackId = refData.parking_areas[0]?.parking_area_id || 1;
+      try {
+        await api(`/trips/${tripId}/complete`, {
+          method: 'PATCH',
+          body: JSON.stringify({ end_parking_area_id: rackId, distance: 1.4, end_battery_charge: 74 })
+        });
+        showAlert(`Completed Trip #${tripId}.`);
+        await refreshAll();
+      } catch (err) {
+        showAlert(err.message, true);
+      }
+    }
+
+    async function loadLowBattery() {
+      const threshold = Number(document.getElementById('fr4-threshold').value) || 30;
+      try {
+        const rows = await api(`/reports/low-battery?threshold=${threshold}`);
+        document.getElementById('lowbat-tbody').innerHTML = rows.length
+          ? rows.map(r => `
+            <tr>
+              <td class="py-2 px-3 font-mono font-semibold">#${r.vehicle_id}</td>
+              <td class="py-2 px-3">${r.provider_name}</td>
+              <td class="py-2 px-3">${r.service_zone}</td>
+              <td class="py-2 px-3 font-mono">#${r.battery_id}</td>
+              <td class="py-2 px-3 font-bold text-rose-700">${r.charge_percentage}%</td>
+              <td class="py-2 px-3 text-right">
+                <button onclick="quickChargeBattery(${r.battery_id})" class="text-xs font-semibold text-emerald-700 hover:underline cursor-pointer">
+                  Recharge to 100%
+                </button>
+              </td>
+            </tr>
+          `).join('')
+          : `<tr><td colspan="6" class="py-3 px-3 text-slate-500">No vehicles below ${threshold}%.</td></tr>`;
+      } catch (err) {
+        showAlert(err.message, true);
+      }
+    }
+
+    async function handleBatterySwap(e) {
+      e.preventDefault();
+      try {
+        await api('/battery-swaps', {
+          method: 'POST',
+          body: JSON.stringify({
+            vehicle_id: Number(document.getElementById('sw-vehicle').value),
+            removed_battery_id: Number(document.getElementById('sw-removed').value),
+            installed_battery_id: Number(document.getElementById('sw-installed').value),
+            technician_id: Number(document.getElementById('sw-tech').value)
+          })
+        });
+        showAlert('Battery swap verified and recorded.');
+        await refreshAll();
+        await loadLowBattery();
+      } catch (err) {
+        showAlert(err.message, true);
+      }
+    }
+
+    async function handleCreateRelocation(e) {
+      e.preventDefault();
+      try {
+        await api('/relocation-tasks', {
+          method: 'POST',
+          body: JSON.stringify({
+            vehicle_id: Number(document.getElementById('rl-vehicle').value),
+            origin_area_id: Number(document.getElementById('rl-origin').value),
+            destination_area_id: Number(document.getElementById('rl-dest').value),
+            technician_id: Number(document.getElementById('rl-tech').value),
+            status: 'in_progress'
+          })
+        });
+        showAlert('Relocation task dispatched.');
+        await refreshAll();
+      } catch (err) {
+        showAlert(err.message, true);
+      }
+    }
+
+    async function completeReloc(taskId) {
+      try {
+        await api(`/relocation-tasks/${taskId}/complete`, { method: 'PATCH' });
+        showAlert(`Relocation task #${taskId} completed.`);
+        await refreshAll();
+      } catch (err) {
+        showAlert(err.message, true);
+      }
+    }
+
+    async function handleCreateTicket(e) {
+      e.preventDefault();
+      try {
+        await api('/maintenance-tickets', {
+          method: 'POST',
+          body: JSON.stringify({
+            vehicle_id: Number(document.getElementById('tk-vehicle').value),
+            technician_id: Number(document.getElementById('tk-tech').value),
+            priority: document.getElementById('tk-priority').value,
+            issue_description: document.getElementById('tk-desc').value.trim(),
+            status: 'in_progress'
+          })
+        });
+        document.getElementById('tk-desc').value = '';
+        showAlert('Maintenance ticket created and vehicle locked from rentals.');
+        await refreshAll();
+      } catch (err) {
+        showAlert(err.message, true);
+      }
+    }
+
+    async function closeTicket(ticketId, techId) {
+      const fallbackTech = techId || Number(document.getElementById('tk-tech').value);
+      try {
+        await api(`/maintenance-tickets/${ticketId}`, {
+          method: 'PATCH',
+          body: JSON.stringify({
+            technician_id: fallbackTech,
+            status: 'closed',
+            resolution_notes: 'Repaired, tested, and cleared for campus service.'
+          })
+        });
+        showAlert(`Ticket #${ticketId} closed.`);
+        await refreshAll();
+      } catch (err) {
+        showAlert(err.message, true);
+      }
+    }
+
+    async function deleteItem(resource, id) {
+      try {
+        await api(`/${resource}/${id}`, { method: 'DELETE' });
+        showAlert(`Removed ${resource} #${id} from database.`);
+        await refreshAll();
+      } catch (err) {
+        showAlert(err.message, true);
+      }
+    }
+
+    function renderFr8() {
+      const zFilter = document.getElementById('rep-fr8-zone').value;
+      const rows = zFilter ? fr8Cache.filter(r => r.starting_zone === zFilter) : fr8Cache;
+      document.getElementById('rep-fr8-tbody').innerHTML = rows.map(r => `
+        <tr>
+          <td class="py-2 px-2.5 font-medium">${r.starting_zone}</td>
+          <td class="py-2 px-2.5">${r.trip_date}</td>
+          <td class="py-2 px-2.5">${String(r.trip_hour).padStart(2, '0')}:00</td>
+          <td class="py-2 px-2.5 font-bold">${r.trip_count}</td>
+          <td class="py-2 px-2.5">${r.avg_duration_minutes ?? '-'}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function loadReports() {
+      try {
+        const [fr8, fr9, fr10, fr11] = await Promise.all([
+          api('/reports/trip-demand'),
+          api('/reports/provider-usage'),
+          api('/reports/maintenance-performance'),
+          api('/reports/relocation-decisions')
+        ]);
+
+        fr8Cache = fr8;
+        renderFr8();
+
+        const maxFlow = Math.max(1, ...fr11.map(r => Math.max(r.departures, r.arrivals)));
+        document.getElementById('rep-fr11-bars').innerHTML = fr11.map(r => `
+          <div>
+            <div class="flex justify-between text-xs font-semibold mb-1">
+              <span>${r.zone_name}</span>
+              <span class="${r.net_flow < 0 ? 'text-rose-600' : 'text-emerald-600'}">Net ${r.net_flow > 0 ? '+' + r.net_flow : r.net_flow} &bull; ${r.current_available_vehicles} avail</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <div class="bg-slate-100 rounded h-2 overflow-hidden"><div class="bg-amber-500 h-full" style="width:${(r.departures / maxFlow) * 100}%"></div></div>
+              <div class="bg-slate-100 rounded h-2 overflow-hidden"><div class="bg-blue-600 h-full" style="width:${(r.arrivals / maxFlow) * 100}%"></div></div>
+            </div>
+          </div>
+        `).join('');
+
+        document.getElementById('rep-fr11-tbody').innerHTML = fr11.map(r => `
+          <tr>
+            <td class="py-2 px-2.5 font-medium">${r.zone_name}</td>
+            <td class="py-2 px-2.5">${r.departures}</td>
+            <td class="py-2 px-2.5">${r.arrivals}</td>
+            <td class="py-2 px-2.5 font-bold ${r.net_flow < 0 ? 'text-rose-600' : 'text-emerald-600'}">${r.net_flow > 0 ? '+' + r.net_flow : r.net_flow}</td>
+            <td class="py-2 px-2.5 font-semibold">${r.current_available_vehicles}</td>
+          </tr>
+        `).join('');
+
+        const maxTrips = Math.max(1, ...fr9.map(r => Number(r.completed_trips || 0)));
+        document.getElementById('rep-fr9-bars').innerHTML = fr9.map(r => `
+          <div>
+            <div class="flex justify-between text-xs font-semibold mb-1">
+              <span>${r.provider_name} &bull; ${r.type_name}</span>
+              <span>${r.completed_trips} trips (${Number(r.total_distance_km).toFixed(1)} km)</span>
+            </div>
+            <div class="bg-slate-100 rounded-full h-2 overflow-hidden">
+              <div class="bg-blue-600 h-full rounded-full" style="width:${(Number(r.completed_trips) / maxTrips) * 100}%"></div>
+            </div>
+          </div>
+        `).join('');
+
+        document.getElementById('rep-fr9-tbody').innerHTML = fr9.map(r => `
+          <tr>
+            <td class="py-2 px-2.5 font-medium">${r.provider_name}</td>
+            <td class="py-2 px-2.5">${r.type_name}</td>
+            <td class="py-2 px-2.5 font-bold">${r.completed_trips}</td>
+            <td class="py-2 px-2.5">${Number(r.total_distance_km).toFixed(2)}</td>
+            <td class="py-2 px-2.5">${r.avg_duration_minutes ?? '-'}</td>
+          </tr>
+        `).join('');
+
+        document.getElementById('rep-fr10-tbody').innerHTML = fr10.summary.map(r => `
+          <tr>
+            <td class="py-2 px-2.5 font-medium">${r.provider_name}</td>
+            <td class="py-2 px-2.5 uppercase font-semibold">${r.priority}</td>
+            <td class="py-2 px-2.5">${r.unresolved_tickets}</td>
+            <td class="py-2 px-2.5">${r.avg_open_age_hours ?? '-'}</td>
+            <td class="py-2 px-2.5">${r.avg_resolution_hours ?? '-'}</td>
+          </tr>
+        `).join('');
+
+        document.getElementById('rep-repeat-box').innerHTML = fr10.repeat_vehicles.length
+          ? `<strong>Repeat-Issue Vehicles (&ge;2 tickets):</strong> ` +
+            fr10.repeat_vehicles.map(v => `Vehicle #${v.vehicle_id} (${v.provider_name} — ${v.total_tickets} tickets)`).join('; ')
+          : `<strong>Repeat-Issue Vehicles:</strong> None currently flagged.`;
+      } catch (err) {
+        showAlert(err.message, true);
+      }
     }
 
     async function refreshAll() {
       try {
-        const vehicles = await apiCall("/vehicles/all");
-        const tbody = document.querySelector("#fleet-table tbody");
-        tbody.innerHTML = vehicles.map(v => `
-          <tr>
-            <td>${v.vehicle_id}</td>
-            <td>${v.provider_name}</td>
-            <td>${v.type_name}</td>
-            <td><span class="badge ${v.operational_status}">${v.operational_status}</span></td>
-            <td>${v.current_latitude}</td>
-            <td>${v.current_longitude}</td>
-            <td>${v.battery_id ?? "-"}</td>
-            <td>${v.charge_percentage ?? "-"}%</td>
-            <td>${v.service_status ?? "-"}</td>
-          </tr>
-        `).join("");
-      } catch (e) { showToast(e.message, false); }
+        refData = await api('/reference-data');
+        await applyFleetFilters();
+        populateDropdowns();
+        renderAll();
+      } catch (err) {
+        showAlert(`Failed to load database state: ${err.message}`, true);
+      }
     }
 
-    async function runFR1() {
-      const p = new URLSearchParams();
-      if (document.getElementById("fr1-prov").value) p.append("provider_id", document.getElementById("fr1-prov").value);
-      if (document.getElementById("fr1-type").value) p.append("type_id", document.getElementById("fr1-type").value);
-      if (document.getElementById("fr1-zone").value) p.append("zone_id", document.getElementById("fr1-zone").value);
-      const data = await apiCall("/vehicles/available?" + p.toString());
-      document.getElementById("fr1-out").textContent = JSON.stringify(data, null, 2);
-    }
-
-    async function runFR2() {
-      try {
-        const data = await apiCall("/trips/start", {
-          method: "POST",
-          body: JSON.stringify({
-            rider_id: +document.getElementById("fr2-rider").value,
-            vehicle_id: +document.getElementById("fr2-veh").value,
-            start_parking_area_id: +document.getElementById("fr2-park").value
-          })
-        });
-        showToast("Trip started! Trip ID = " + data.trip_id + " (Vehicle status is now in_use)");
-        document.getElementById("fr3-trip").value = data.trip_id;
-        refreshAll();
-      } catch (e) { showToast(e.message, false); }
-    }
-
-    async function runFR3() {
-      try {
-        const tid = +document.getElementById("fr3-trip").value;
-        const data = await apiCall(`/trips/${tid}/complete`, {
-          method: "PATCH",
-          body: JSON.stringify({
-            end_parking_area_id: +document.getElementById("fr3-park").value,
-            distance: +document.getElementById("fr3-dist").value,
-            end_battery_charge: +document.getElementById("fr3-bat").value
-          })
-        });
-        showToast("Trip completed! Duration: " + data.duration_minutes + " mins");
-        refreshAll();
-      } catch (e) { showToast(e.message, false); }
-    }
-
-    async function runFR4() {
-      const th = +document.getElementById("fr4-thresh").value;
-      const data = await apiCall(`/reports/low-battery?threshold=${th}`);
-      document.getElementById("fr4-out").textContent = JSON.stringify(data, null, 2);
-    }
-
-    async function runFR5() {
-      try {
-        const data = await apiCall("/battery-swaps", {
-          method: "POST",
-          body: JSON.stringify({
-            vehicle_id: +document.getElementById("fr5-veh").value,
-            removed_battery_id: +document.getElementById("fr5-rem").value,
-            installed_battery_id: +document.getElementById("fr5-ins").value,
-            technician_id: +document.getElementById("fr5-tech").value
-          })
-        });
-        showToast("Battery swap recorded! Swap ID = " + data.swap_id);
-        refreshAll();
-      } catch (e) { showToast(e.message, false); }
-    }
-
-    async function runFR6Create() {
-      try {
-        const data = await apiCall("/maintenance-tickets", {
-          method: "POST",
-          body: JSON.stringify({
-            vehicle_id: +document.getElementById("fr6-veh").value,
-            technician_id: document.getElementById("fr6-tech").value ? +document.getElementById("fr6-tech").value : null,
-            issue_description: document.getElementById("fr6-desc").value,
-            priority: document.getElementById("fr6-prio").value,
-            status: "in_progress"
-          })
-        });
-        showToast("Maintenance ticket created! Ticket ID = " + data.ticket_id);
-        document.getElementById("fr6-tid").value = data.ticket_id;
-        refreshAll();
-      } catch (e) { showToast(e.message, false); }
-    }
-
-    async function runFR6Close() {
-      try {
-        const tid = +document.getElementById("fr6-tid").value;
-        await apiCall(`/maintenance-tickets/${tid}`, {
-          method: "PATCH",
-          body: JSON.stringify({
-            technician_id: +document.getElementById("fr6-ctech").value,
-            status: "closed",
-            resolution_notes: document.getElementById("fr6-notes").value
-          })
-        });
-        showToast("Maintenance ticket #" + tid + " closed!");
-        refreshAll();
-      } catch (e) { showToast(e.message, false); }
-    }
-
-    async function runFR7Create() {
-      try {
-        const data = await apiCall("/relocation-tasks", {
-          method: "POST",
-          body: JSON.stringify({
-            vehicle_id: +document.getElementById("fr7-veh").value,
-            origin_area_id: +document.getElementById("fr7-orig").value,
-            destination_area_id: +document.getElementById("fr7-dest").value,
-            technician_id: +document.getElementById("fr7-tech").value,
-            status: "in_progress"
-          })
-        });
-        showToast("Relocation started! Task ID = " + data.task_id);
-        document.getElementById("fr7-task").value = data.task_id;
-        refreshAll();
-      } catch (e) { showToast(e.message, false); }
-    }
-
-    async function runFR7Complete() {
-      try {
-        const taskId = +document.getElementById("fr7-task").value;
-        await apiCall(`/relocation-tasks/${taskId}/complete`, { method: "PATCH" });
-        showToast("Relocation task #" + taskId + " completed!");
-        refreshAll();
-      } catch (e) { showToast(e.message, false); }
-    }
-
-    async function fetchReport(url, outId) {
-      const data = await apiCall(url);
-      document.getElementById(outId).textContent = JSON.stringify(data, null, 2);
-    }
-
-    refreshAll();
+    window.addEventListener('DOMContentLoaded', refreshAll);
   </script>
 </body>
 </html>

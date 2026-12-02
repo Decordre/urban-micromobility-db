@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 import psycopg
-from app.db import get_db
+from backend.app.db import get_db
 
 app = FastAPI(
     title="Atlanta E-Scooter & E-Bike Operations API",
@@ -43,12 +43,14 @@ class BatterySwapRequest(BaseModel):
     technician_id: int
 
 
+class ChargeBatteryRequest(BaseModel):
+    charge_percentage: int = Field(100, ge=20, le=100)
+
+
 class CreateTicketRequest(BaseModel):
     vehicle_id: int
-    technician_id: Optional[int] = None
     issue_description: str
     priority: str = Field(..., pattern="^(low|medium|high|critical)$")
-    status: str = Field("open", pattern="^(open|in_progress)$")
 
 
 class UpdateTicketRequest(BaseModel):
@@ -98,7 +100,7 @@ def get_reference_data():
             technicians = cur.fetchall()
             cur.execute("SELECT * FROM battery ORDER BY battery_id;")
             batteries = cur.fetchall()
-            cur.execute("SELECT * FROM trip ORDER BY trip_id DESC LIMIT 20;")
+            cur.execute("SELECT * FROM trip ORDER BY trip_id DESC;")
             trips = cur.fetchall()
             cur.execute("SELECT * FROM maintenance_ticket ORDER BY ticket_id DESC;")
             tickets = cur.fetchall()
@@ -120,16 +122,23 @@ def get_reference_data():
 
 @app.get("/vehicles/all")
 def list_all_vehicles():
-    """Shows live status changes (available -> in_use -> maintenance) for the demo video."""
+    """Shows live status changes and nearest GSU parking rack/zone."""
     with get_db() as conn:
         with conn.cursor() as cur:
             cur.execute("""
-                SELECT v.vehicle_id, p.provider_name, vt.type_name, v.operational_status,
-                       v.current_latitude, v.current_longitude, b.battery_id, b.charge_percentage, b.service_status
+                SELECT v.vehicle_id, p.provider_id, p.provider_name,
+                       vt.type_id, vt.type_name, v.operational_status,
+                       v.current_latitude, v.current_longitude,
+                       b.battery_id, b.charge_percentage, b.service_status,
+                       pa.parking_area_id, pa.name AS rack_name,
+                       sz.zone_id, sz.zone_name
                 FROM vehicle v
                 JOIN provider p ON v.provider_id = p.provider_id
                 JOIN vehicle_type vt ON v.type_id = vt.type_id
                 LEFT JOIN battery b ON v.installed_battery_id = b.battery_id
+                LEFT JOIN parking_area pa ON ROUND(v.current_latitude, 4) = ROUND(pa.center_latitude, 4)
+                                         AND ROUND(v.current_longitude, 4) = ROUND(pa.center_longitude, 4)
+                LEFT JOIN service_zone sz ON pa.zone_id = sz.zone_id
                 ORDER BY v.vehicle_id;
             """)
             return cur.fetchall()
@@ -277,12 +286,90 @@ def low_battery_vehicles(threshold: int = Query(25, ge=1, le=100)):
             return cur.fetchall()
 
 
+# Recharge Spare Battery OR Installed Battery (when vehicle is not in_use or retired)
+@app.patch("/batteries/{battery_id}/charge")
+def charge_battery(battery_id: int, payload: ChargeBatteryRequest):
+    try:
+        with get_db() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT vehicle_id, operational_status
+                    FROM vehicle
+                    WHERE installed_battery_id = %s;
+                    """,
+                    (battery_id,),
+                )
+                mounted_veh = cur.fetchone()
+                if mounted_veh and mounted_veh["operational_status"] == "in_use":
+                    raise HTTPException(
+                        status_code=400,
+                        detail="Cannot recharge a vehicle while it is currently on an active trip.",
+                    )
+                if mounted_veh and mounted_veh["operational_status"] == "retired":
+                    raise HTTPException(
+                        status_code=400,
+                        detail="Cannot recharge a retired vehicle.",
+                    )
+
+                cur.execute(
+                    """
+                    UPDATE battery
+                    SET charge_percentage = %s,
+                        service_status = 'serviceable'
+                    WHERE battery_id = %s AND service_status <> 'retired'
+                    RETURNING battery_id, provider_id, charge_percentage, service_status;
+                    """,
+                    (payload.charge_percentage, battery_id),
+                )
+                row = cur.fetchone()
+                if not row:
+                    raise HTTPException(
+                        status_code=404,
+                        detail="Battery not found or retired.",
+                    )
+
+                if mounted_veh and mounted_veh["operational_status"] == "maintenance":
+                    cur.execute(
+                        """
+                        UPDATE vehicle
+                        SET operational_status = 'available'
+                        WHERE vehicle_id = %s
+                          AND NOT EXISTS (
+                              SELECT 1 FROM maintenance_ticket
+                              WHERE vehicle_id = %s AND status <> 'closed'
+                          );
+                        """,
+                        (mounted_veh["vehicle_id"], mounted_veh["vehicle_id"]),
+                    )
+                return row
+    except HTTPException:
+        raise
+    except psycopg.Error as e:
+        raise HTTPException(status_code=400, detail=str(e.diag.message_primary or e))
+
+
 # FR5: Record a Battery Replacement
 @app.post("/battery-swaps", status_code=201)
 def record_battery_swap(payload: BatterySwapRequest):
     try:
         with get_db() as conn:
             with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT charge_percentage, service_status FROM battery WHERE battery_id = %s;",
+                    (payload.installed_battery_id,),
+                )
+                spare = cur.fetchone()
+                if not spare:
+                    raise HTTPException(
+                        status_code=404, detail="Replacement battery not found."
+                    )
+                if spare["service_status"] != "serviceable" or spare["charge_percentage"] < 80:
+                    raise HTTPException(
+                        status_code=400,
+                        detail="Replacement battery must be serviceable and at least 80% charged before swapping.",
+                    )
+
                 cur.execute(
                     """
                     -- FR5: Record a Battery Replacement (validated via trg_before_battery_swap)
@@ -298,6 +385,8 @@ def record_battery_swap(payload: BatterySwapRequest):
                     ),
                 )
                 return cur.fetchone()
+    except HTTPException:
+        raise
     except psycopg.Error as e:
         raise HTTPException(status_code=400, detail=str(e.diag.message_primary or e))
 
@@ -305,22 +394,25 @@ def record_battery_swap(payload: BatterySwapRequest):
 # FR6: Manage Maintenance
 @app.post("/maintenance-tickets", status_code=201)
 def create_maintenance_ticket(payload: CreateTicketRequest):
+    if not payload.issue_description.strip():
+        raise HTTPException(status_code=400, detail="Issue description is required.")
     try:
         with get_db() as conn:
             with conn.cursor() as cur:
+                # Newly opened tickets always start as 'open' and 'unassigned'
                 cur.execute(
                     """
                     -- FR6: Create Maintenance Ticket
-                    INSERT INTO maintenance_ticket (vehicle_id, technician_id, issue_description, priority, status)
-                    VALUES (%s, %s, %s, %s, %s)
-                    RETURNING ticket_id, vehicle_id, technician_id, priority, status, opening_time;
+                    INSERT INTO maintenance_ticket (
+                        vehicle_id, technician_id, issue_description, priority, status
+                    )
+                    VALUES (%s, NULL, %s, %s, 'open')
+                    RETURNING ticket_id, vehicle_id, technician_id, issue_description, priority, status, opening_time;
                     """,
                     (
                         payload.vehicle_id,
-                        payload.technician_id,
-                        payload.issue_description,
+                        payload.issue_description.strip(),
                         payload.priority,
-                        payload.status,
                     ),
                 )
                 return cur.fetchone()
@@ -334,30 +426,60 @@ def update_maintenance_ticket(ticket_id: int, payload: UpdateTicketRequest):
         with get_db() as conn:
             with conn.cursor() as cur:
                 cur.execute(
+                    "SELECT technician_id, status, resolution_notes FROM maintenance_ticket WHERE ticket_id = %s;",
+                    (ticket_id,),
+                )
+                existing = cur.fetchone()
+                if not existing:
+                    raise HTTPException(
+                        status_code=404, detail="Maintenance ticket not found."
+                    )
+
+                effective_tech_id = (
+                    payload.technician_id
+                    if payload.technician_id is not None
+                    else existing["technician_id"]
+                )
+                effective_notes = (
+                    payload.resolution_notes
+                    if payload.resolution_notes is not None
+                    else existing["resolution_notes"]
+                )
+
+                if payload.status in ("in_progress", "closed") and effective_tech_id is None:
+                    raise HTTPException(
+                        status_code=400,
+                        detail="A technician must claim/assign the ticket before starting or resolving it.",
+                    )
+
+                if payload.status == "closed" and not (effective_notes and effective_notes.strip()):
+                    raise HTTPException(
+                        status_code=400,
+                        detail="Resolution notes are required when resolving/closing a ticket.",
+                    )
+
+                cur.execute(
                     """
                     -- FR6: Update or Close Maintenance Ticket
                     UPDATE maintenance_ticket
-                    SET technician_id = COALESCE(%s, technician_id),
+                    SET technician_id = %s,
                         status = %s,
-                        resolution_notes = COALESCE(%s, resolution_notes),
+                        resolution_notes = %s,
                         completion_time = CASE WHEN %s = 'closed' THEN CURRENT_TIMESTAMP ELSE completion_time END
                     WHERE ticket_id = %s
-                    RETURNING ticket_id, vehicle_id, technician_id, status, completion_time, resolution_notes;
+                    RETURNING ticket_id, vehicle_id, technician_id, issue_description, priority, status, completion_time, resolution_notes;
                     """,
                     (
-                        payload.technician_id,
+                        effective_tech_id,
                         payload.status,
-                        payload.resolution_notes,
+                        effective_notes.strip() if effective_notes else None,
                         payload.status,
                         ticket_id,
                     ),
                 )
-                row = cur.fetchone()
-                if not row:
-                    raise HTTPException(
-                        status_code=404, detail="Maintenance ticket not found."
-                    )
-                return row
+                return cur.fetchone()
+    except HTTPException:
+        raise
     except psycopg.Error as e:
         raise HTTPException(status_code=400, detail=str(e.diag.message_primary or e))
 
@@ -527,3 +649,57 @@ def support_relocation_decisions():
                 ORDER BY current_available_vehicles ASC, net_flow ASC;
             """)
             return cur.fetchall()
+
+
+# --- Delete Endpoints ---
+@app.delete("/trips/{trip_id}")
+def delete_trip(trip_id: int):
+    try:
+        with get_db() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "DELETE FROM trip WHERE trip_id = %s RETURNING trip_id;",
+                    (trip_id,),
+                )
+                deleted = cur.fetchone()
+                if not deleted:
+                    raise HTTPException(status_code=404, detail="Trip not found")
+                return {"deleted_trip_id": deleted["trip_id"]}
+    except psycopg.Error as e:
+        raise HTTPException(status_code=400, detail=str(e.diag.message_primary or e))
+
+
+@app.delete("/maintenance-tickets/{ticket_id}")
+def delete_ticket(ticket_id: int):
+    try:
+        with get_db() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "DELETE FROM maintenance_ticket WHERE ticket_id = %s RETURNING ticket_id;",
+                    (ticket_id,),
+                )
+                deleted = cur.fetchone()
+                if not deleted:
+                    raise HTTPException(
+                        status_code=404, detail="Maintenance ticket not found"
+                    )
+                return {"deleted_ticket_id": deleted["ticket_id"]}
+    except psycopg.Error as e:
+        raise HTTPException(status_code=400, detail=str(e.diag.message_primary or e))
+
+
+@app.delete("/vehicles/{vehicle_id}")
+def delete_vehicle(vehicle_id: int):
+    try:
+        with get_db() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "DELETE FROM vehicle WHERE vehicle_id = %s RETURNING vehicle_id;",
+                    (vehicle_id,),
+                )
+                deleted = cur.fetchone()
+                if not deleted:
+                    raise HTTPException(status_code=404, detail="Vehicle not found")
+                return {"deleted_vehicle_id": deleted["vehicle_id"]}
+    except psycopg.Error as e:
+        raise HTTPException(status_code=400, detail=str(e.diag.message_primary or e))
