@@ -435,8 +435,25 @@
           </button>
         </form>
 
-        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
-          <h2 class="text-base font-bold mb-3">Maintenance Tickets</h2>
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="text-base font-bold">Maintenance Tickets</h2>
+            <div class="flex flex-wrap items-center gap-3 text-xs">
+              <label class="inline-flex items-center gap-1.5 font-semibold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-1.5 rounded-lg cursor-pointer">
+                <input id="tk-high-only" type="checkbox" onchange="renderTicketsTable()" class="rounded border-rose-300" />
+                <span>High Priority Tickets</span>
+              </label>
+              <select id="tk-filter-priority" onchange="renderTicketsTable()" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white font-medium">
+                <option value="">All Priorities</option>
+                <option value="high_or_critical">High &amp; Critical</option>
+                <option value="high">High Only</option>
+                <option value="critical">Critical Only</option>
+                <option value="medium">Medium</option>
+                <option value="low">Low</option>
+              </select>
+              <span id="tk-count" class="text-slate-500 font-semibold"></span>
+            </div>
+          </div>
           <div class="overflow-x-auto">
             <table class="w-full text-sm text-left">
               <thead class="text-xs uppercase bg-slate-50 text-slate-500 border-b">
@@ -1142,8 +1159,24 @@
     }
 
     function renderTicketsTable() {
-      document.getElementById('tickets-tbody').innerHTML = refData.tickets.length
-        ? refData.tickets.map(t => {
+      const highOnly = Boolean(document.getElementById('tk-high-only')?.checked);
+      const prioFilter = document.getElementById('tk-filter-priority')?.value || '';
+
+      const filteredTickets = refData.tickets.filter(t => {
+        const prio = String(t.priority || '').toLowerCase();
+        if (highOnly && !['high', 'critical'].includes(prio)) return false;
+        if (prioFilter === 'high_or_critical' && !['high', 'critical'].includes(prio)) return false;
+        if (prioFilter && prioFilter !== 'high_or_critical' && prio !== prioFilter) return false;
+        return true;
+      });
+
+      const countEl = document.getElementById('tk-count');
+      if (countEl) {
+        countEl.textContent = `Showing ${filteredTickets.length} of ${refData.tickets.length}`;
+      }
+
+      document.getElementById('tickets-tbody').innerHTML = filteredTickets.length
+        ? filteredTickets.map(t => {
           const veh = allVehiclesUnfiltered.find(v => Number(v.vehicle_id) === Number(t.vehicle_id));
           const providerTechs = veh
             ? refData.technicians.filter(x => Number(x.provider_id) === Number(veh.provider_id))
@@ -1194,7 +1227,7 @@
             </tr>
           `;
         }).join('')
-        : `<tr><td colspan="6" class="py-5 px-3 text-center text-slate-500">No maintenance tickets found.</td></tr>`;
+        : `<tr><td colspan="6" class="py-5 px-3 text-center text-slate-500">No maintenance tickets match the selected priority filter.</td></tr>`;
     }
 
     function renderTechnicianWorkbench() {
