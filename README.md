@@ -1,8 +1,3 @@
-Yes—the entire Markdown content inside that block is meant to be your `README.md` file itself (without the outer `Markdown` / `Bash` / `PowerShell` chat labels you pasted in).
-
-Here is the clean, copy-and-paste-ready `README.md` text with properly closed code fences so you can paste it straight into `README.md`:
-
-```markdown
 # Atlanta E-Scooter & E-Bike Operations (CSC 6710)
 
 A full-stack relational database and FastAPI prototype for managing shared electric scooters and e-bikes across Georgia State University (GSU) service zones and downtown Atlanta. Built on a 12-table 3NF PostgreSQL 16 schema with PL/pgSQL triggers, analytical reporting endpoints, and a browser operations console (`backend/app/static/index.html`).
