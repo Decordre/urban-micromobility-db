@@ -49,6 +49,7 @@ class ChargeBatteryRequest(BaseModel):
 
 class CreateTicketRequest(BaseModel):
     vehicle_id: int
+    technician_id: Optional[int] = None
     issue_description: str
     priority: str = Field(..., pattern="^(low|medium|high|critical)$")
 
@@ -121,27 +122,71 @@ def get_reference_data():
 
 
 @app.get("/vehicles/all")
-def list_all_vehicles():
-    """Shows live status changes and nearest GSU parking rack/zone."""
+def list_all_vehicles(
+    provider_id: Optional[int] = None,
+    type_id: Optional[int] = None,
+    zone_id: Optional[int] = None,
+):
+    """Shows live status changes and nearest GSU parking rack/zone, with optional filters."""
+    query = """
+        SELECT v.vehicle_id, p.provider_id, p.provider_name,
+               vt.type_id, vt.type_name, v.operational_status,
+               v.current_latitude, v.current_longitude,
+               b.battery_id, b.charge_percentage, b.service_status,
+               pa.parking_area_id, pa.name AS rack_name,
+               sz.zone_id, sz.zone_name
+        FROM vehicle v
+        JOIN provider p ON v.provider_id = p.provider_id
+        JOIN vehicle_type vt ON v.type_id = vt.type_id
+        LEFT JOIN battery b ON v.installed_battery_id = b.battery_id
+        LEFT JOIN parking_area pa ON ROUND(v.current_latitude, 4) = ROUND(pa.center_latitude, 4)
+                                 AND ROUND(v.current_longitude, 4) = ROUND(pa.center_longitude, 4)
+        LEFT JOIN service_zone sz ON pa.zone_id = sz.zone_id
+        WHERE 1=1
+    """
+    params = []
+    if provider_id is not None:
+        query += " AND v.provider_id = %s"
+        params.append(provider_id)
+    if type_id is not None:
+        query += " AND v.type_id = %s"
+        params.append(type_id)
+    if zone_id is not None:
+        query += " AND sz.zone_id = %s"
+        params.append(zone_id)
+    query += " ORDER BY v.vehicle_id;"
+
     with get_db() as conn:
         with conn.cursor() as cur:
-            cur.execute("""
-                SELECT v.vehicle_id, p.provider_id, p.provider_name,
-                       vt.type_id, vt.type_name, v.operational_status,
-                       v.current_latitude, v.current_longitude,
-                       b.battery_id, b.charge_percentage, b.service_status,
-                       pa.parking_area_id, pa.name AS rack_name,
-                       sz.zone_id, sz.zone_name
-                FROM vehicle v
-                JOIN provider p ON v.provider_id = p.provider_id
-                JOIN vehicle_type vt ON v.type_id = vt.type_id
-                LEFT JOIN battery b ON v.installed_battery_id = b.battery_id
-                LEFT JOIN parking_area pa ON ROUND(v.current_latitude, 4) = ROUND(pa.center_latitude, 4)
-                                         AND ROUND(v.current_longitude, 4) = ROUND(pa.center_longitude, 4)
-                LEFT JOIN service_zone sz ON pa.zone_id = sz.zone_id
-                ORDER BY v.vehicle_id;
-            """)
+            cur.execute(query, params)
             return cur.fetchall()
+
+
+@app.patch("/vehicles/{vehicle_id}/retire")
+def retire_vehicle(vehicle_id: int):
+    try:
+        with get_db() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    UPDATE vehicle
+                    SET operational_status = 'retired'
+                    WHERE vehicle_id = %s AND operational_status <> 'in_use'
+                    RETURNING vehicle_id, provider_id, type_id, operational_status;
+                    """,
+                    (vehicle_id,),
+                )
+                row = cur.fetchone()
+                if not row:
+                    raise HTTPException(
+                        status_code=400,
+                        detail="Vehicle not found or is currently on an active trip (in_use).",
+                    )
+                return row
+    except HTTPException:
+        raise
+    except psycopg.Error as e:
+        raise HTTPException(status_code=400, detail=str(e.diag.message_primary or e))
 
 
 # FR1: Search Available Vehicles
@@ -232,6 +277,41 @@ def complete_trip(trip_id: int, payload: CompleteTripRequest):
             with conn.cursor() as cur:
                 cur.execute(
                     """
+                    SELECT t.trip_id, v.vehicle_id, vt.type_name, b.charge_percentage
+                    FROM trip t
+                    JOIN vehicle v ON t.vehicle_id = v.vehicle_id
+                    JOIN vehicle_type vt ON v.type_id = vt.type_id
+                    JOIN battery b ON v.installed_battery_id = b.battery_id
+                    WHERE t.trip_id = %s AND t.trip_status = 'active';
+                    """,
+                    (trip_id,),
+                )
+                active_info = cur.fetchone()
+                if not active_info:
+                    raise HTTPException(
+                        status_code=404, detail="Active trip not found."
+                    )
+
+                start_charge = int(active_info["charge_percentage"])
+                drain_per_km = 6.0 if "bike" in active_info["type_name"].lower() else 8.0
+                max_distance = round(start_charge / drain_per_km, 2)
+
+                if start_charge <= 0 and payload.distance > 0:
+                    raise HTTPException(
+                        status_code=400,
+                        detail="Battery is at 0% — vehicle cannot travel any farther.",
+                    )
+                if payload.distance > max_distance:
+                    raise HTTPException(
+                        status_code=400,
+                        detail=(
+                            f"Distance {payload.distance} km exceeds maximum battery range of "
+                            f"{max_distance} km ({start_charge}% charge at {int(drain_per_km)}%/km)."
+                        ),
+                    )
+
+                cur.execute(
+                    """
                     -- FR3: Complete a Trip (updates vehicle location, battery & status via trigger)
                     UPDATE trip
                     SET end_time = CURRENT_TIMESTAMP,
@@ -257,6 +337,8 @@ def complete_trip(trip_id: int, payload: CompleteTripRequest):
                         status_code=404, detail="Active trip not found."
                     )
                 return row
+    except HTTPException:
+        raise
     except psycopg.Error as e:
         raise HTTPException(status_code=400, detail=str(e.diag.message_primary or e))
 
@@ -399,20 +481,22 @@ def create_maintenance_ticket(payload: CreateTicketRequest):
     try:
         with get_db() as conn:
             with conn.cursor() as cur:
-                # Newly opened tickets always start as 'open' and 'unassigned'
+                initial_status = "in_progress" if payload.technician_id is not None else "open"
                 cur.execute(
                     """
                     -- FR6: Create Maintenance Ticket
                     INSERT INTO maintenance_ticket (
                         vehicle_id, technician_id, issue_description, priority, status
                     )
-                    VALUES (%s, NULL, %s, %s, 'open')
+                    VALUES (%s, %s, %s, %s, %s)
                     RETURNING ticket_id, vehicle_id, technician_id, issue_description, priority, status, opening_time;
                     """,
                     (
                         payload.vehicle_id,
+                        payload.technician_id,
                         payload.issue_description.strip(),
                         payload.priority,
+                        initial_status,
                     ),
                 )
                 return cur.fetchone()
