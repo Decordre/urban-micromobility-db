@@ -2,25 +2,32 @@
 
 A full-stack relational database and FastAPI prototype for managing shared electric scooters and e-bikes across Georgia State University (GSU) service zones and downtown Atlanta. Built on a 12-table 3NF PostgreSQL 16 schema with PL/pgSQL triggers, analytical reporting endpoints, and a browser operations console (`backend/app/static/index.html`).
 
-## Key Capabilities
+## Key Features & Business Rules
 - **12-Table 3NF Relational Schema:** Models providers, vehicle types, GSU service zones, parking areas/racks, vehicles, batteries, riders, technicians, trips, battery swaps, maintenance tickets, and relocation tasks with `CHECK`/`UNIQUE` constraints, `ON DELETE RESTRICT` rules, and B-tree indexes.
-- **Database-Enforced Guardrails & Triggers:** Blocks rentals on vehicles below `20%` charge, row-locks active vehicles (`SELECT ... FOR UPDATE`), enforces provider-matched technicians, and syncs parking hub coordinates on trip completion and relocations.
-- **Trip & Range Validation:** Supports starting and completing trips with automatic end-battery estimation and range limits based on remaining charge and per-kilometer drain (`6%/km` for e-bikes, `8%/km` for e-scooters).
-- **Battery Charging & Swaps:** Recharges unmounted spare batteries and eligible mounted batteries, filters spare batteries for charging, and executes same-provider swaps using batteries at `>= 80%` charge.
-- **Maintenance & Technician Workbench:** Supports creating tickets (with optional technician assignment), filtering high-priority/critical tickets, claiming/assigning tickets in a dedicated Technician Workbench, recording resolution notes, keeping vehicles in maintenance, or retiring vehicles (`operational_status = 'retired'`).
-- **Operational Analytics:** Provides queries and API endpoints for peak trip demand, provider and vehicle-type utilization, maintenance SLA and repeat-issue vehicles, low-battery queues, and zone flow/rebalancing decisions.
+- **Database-Enforced Guardrails & Triggers:**
+  - Blocks rentals on vehicles with `< 20%` battery charge or unserviceable batteries.
+  - Row-locks active vehicles (`SELECT ... FOR UPDATE`) to prevent double-booking or concurrent state conflicts.
+  - Enforces same-provider technician assignments across maintenance tickets, battery swaps, and relocations.
+  - Automatically syncs vehicle GPS coordinates and parking hub assignments upon trip completion and relocation completion.
+- **Trip & Battery-Range Validation:** Calculates estimated end battery charge and enforces maximum trip distance based on remaining battery percentage and vehicle-type drain rates (`6%/km` for e-bikes, `8%/km` for e-scooters).
+- **Battery Charging Dock & Swaps:** Supports recharging unmounted spare batteries and eligible mounted batteries (`>= 80%` required for swaps), filtering spare batteries for charging, and recording same-provider battery replacements.
+- **Maintenance & Technician Workbench:**
+  - Create maintenance tickets with optional immediate technician assignment or leave unassigned for field claim.
+  - Filter tickets by **High Priority** (`high` and `critical`) or specific priority levels.
+  - Dedicated **Technician Workbench** view allowing technicians to claim unassigned tickets for their provider, keep vehicles in `maintenance` (`in_progress`), log resolution notes, close repairs, or retire unrecoverable vehicles (`operational_status = 'retired'`).
+- **Operational Analytics:** Real-time reporting across peak trip demand, provider and vehicle-type usage, maintenance SLA/backlog metrics, repeat-issue vehicles, low-battery queues, and zone flow/rebalancing decisions.
 
 ## Project Structure
 - `db/01_schema.sql` — 3NF relational tables, `CHECK`/`UNIQUE` constraints, `ON DELETE RESTRICT` rules, and B-tree indexes.
-- `db/02_triggers.sql` — PL/pgSQL triggers enforcing business rules and row-level locking (`SELECT ... FOR UPDATE`).
+- `db/02_triggers.sql` — PL/pgSQL triggers enforcing business rules (`FR2`–`FR7`) and row-level locking (`SELECT ... FOR UPDATE`).
 - `db/seeds/03_seed_data.sql` — Base synthetic dataset for GSU zones, providers, vehicles, batteries, riders, and technicians.
-- `db/seeds/04_seed_expansion.sql` — Expanded seed dataset for broader testing across statuses, trips, tickets, and relocations.
-- `db/queries.sql` — Operational and analytical SQL queries.
-- `backend/app/main.py` — FastAPI application, Pydantic request schemas, database routes, and static UI serving.
+- `db/seeds/04_seed_expansion.sql` — Expanded synthetic dataset covering additional trips, battery states, maintenance tickets, and relocations.
+- `db/queries.sql` — Operational and analytical SQL queries tagged with `FR1`–`FR11`.
+- `backend/app/main.py` — FastAPI application, Pydantic request models, database routes, and static UI serving.
 - `backend/app/db.py` — PostgreSQL connection helper (`get_db`).
 - `backend/app/static/index.html` — Live Fleet Console web UI.
-- `backend/requirements.txt` — Python dependencies for the API and test suite.
-- `docs/` — Data dictionary, ER/relational diagrams, AI usage log, and final report documentation.
+- `backend/requirements.txt` — Python dependencies for the API and `pytest` verification suite.
+- `docs/` — ER diagram, 3NF relational schema diagram, data dictionary, AI usage log, and final report documentation.
 
 ## Quick Start (Clean Database Setup)
 
